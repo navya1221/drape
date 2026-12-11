@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Drape — Your Digital Wardrobe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #1a1714; --ink-muted: #6b6560; --ink-faint: #b5b0aa;
+    --paper: #faf9f7; --paper-warm: #f2efe9; --paper-card: #ffffff;
+    --accent: #c8a97e; --accent-deep: #9c7d54; --accent-pale: #f5ede0;
+    --violet: #6b5fa0; --violet-pale: #eeecf8;
+    --border: rgba(26,23,20,0.1); --border-strong: rgba(26,23,20,0.2);
+    --radius: 12px; --radius-sm: 8px; --radius-pill: 100px;
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-body: 'Inter', system-ui, sans-serif;
+    --shadow-card: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+    --shadow-hover: 0 2px 8px rgba(0,0,0,0.08), 0 8px 32px rgba(0,0,0,0.07);
+  }
+  html { scroll-behavior: smooth; }
+  body { font-family: var(--font-body); background: var(--paper); color: var(--ink); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+
+  /* NAV */
+  nav { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 0 48px; height: 64px; background: rgba(250,249,247,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: var(--font-display); font-size: 22px; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
+  .nav-logo span { color: var(--accent); font-style: italic; }
+  .nav-links { display: flex; gap: 32px; }
+  .nav-links a { font-size: 13px; color: var(--ink-muted); text-decoration: none; transition: color 0.15s; }
+  .nav-links a:hover { color: var(--ink); }
+  .nav-cta { font-size: 13px; font-weight: 500; color: var(--paper); background: var(--ink); border: none; padding: 8px 20px; border-radius: var(--radius-pill); cursor: pointer; font-family: var(--font-body); transition: background 0.15s; text-decoration: none; }
+  .nav-cta:hover { background: #3a3530; }
+
+  /* HERO */
+  .hero { display: grid; grid-template-columns: 1fr 1fr; min-height: calc(100vh - 64px); max-width: 1200px; margin: 0 auto; padding: 80px 48px; align-items: center; gap: 64px; }
+  .hero-eyebrow { font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-deep); margin-bottom: 20px; }
+  .hero-headline { font-family: var(--font-display); font-size: clamp(40px,5vw,64px); line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 24px; }
+  .hero-headline em { font-style: italic; color: var(--accent); }
+  .hero-sub { font-size: 17px; color: var(--ink-muted); line-height: 1.7; max-width: 440px; margin-bottom: 40px; font-weight: 300; }
+  .hero-actions { display: flex; gap: 12px; align-items: center; }
+  .btn-primary { font-size: 14px; font-weight: 500; color: var(--paper); background: var(--ink); border: none; padding: 14px 32px; border-radius: var(--radius-pill); cursor: pointer; font-family: var(--font-body); transition: all 0.15s; text-decoration: none; display: inline-block; }
+  .btn-primary:hover { background: #3a3530; transform: translateY(-1px); }
+  .btn-ghost { font-size: 14px; color: var(--ink-muted); background: none; border: 1px solid var(--border-strong); padding: 13px 28px; border-radius: var(--radius-pill); cursor: pointer; font-family: var(--font-body); transition: all 0.15s; text-decoration: none; display: inline-block; }
+  .btn-ghost:hover { color: var(--ink); border-color: var(--ink); }
+  .hero-visual { position: relative; height: 520px; }
+  .hero-visual-inner { position: relative; height: 100%; }
+  .hero-img-frame { position: absolute; border-radius: 20px; overflow: hidden; background: var(--paper-warm); border: 1px solid var(--border); }
+  .hero-img-main { top: 0; left: 10%; width: 55%; height: 80%; }
+  .hero-img-accent { bottom: 0; right: 0; width: 46%; height: 58%; box-shadow: var(--shadow-hover); }
+  .hero-img-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .hero-img-placeholder svg { width: 40px; height: 40px; opacity: 0.25; }
+  .hero-img-placeholder span { font-size: 11px; color: var(--ink-faint); }
+  .hero-badge { position: absolute; top: 30%; right: -20px; background: var(--paper-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; box-shadow: var(--shadow-card); font-size: 12px; white-space: nowrap; }
+  .hero-badge strong { display: block; font-size: 20px; font-family: var(--font-display); color: var(--violet); }
+
+  /* STEPS */
+  .steps-section { background: var(--paper-warm); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 80px 48px; }
+  .steps-inner { max-width: 1200px; margin: 0 auto; }
+  .section-label { font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-deep); margin-bottom: 12px; }
+  .section-title { font-family: var(--font-display); font-size: clamp(28px,3vw,40px); margin-bottom: 48px; }
+  .steps-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 32px; }
+  .step-card { background: var(--paper-card); border-radius: var(--radius); border: 1px solid var(--border); padding: 32px; transition: box-shadow 0.2s; }
+  .step-card:hover { box-shadow: var(--shadow-hover); }
+  .step-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--accent-pale); display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
+  .step-icon svg { width: 22px; height: 22px; stroke: var(--accent-deep); fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .step-card h3 { font-size: 16px; font-weight: 500; margin-bottom: 8px; }
+  .step-card p { font-size: 14px; color: var(--ink-muted); line-height: 1.6; font-weight: 300; }
+
+  /* TOOL */
+  .tool-section { max-width: 1200px; margin: 0 auto; padding: 80px 48px; }
+  .tool-header { margin-bottom: 32px; }
+  .tool-layout { display: grid; grid-template-columns: 300px 1fr; gap: 24px; align-items: start; }
+
+  /* SIDEBAR */
+  .sidebar { display: flex; flex-direction: column; gap: 16px; }
+  .sidebar-card { background: var(--paper-card); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; }
+  .sidebar-card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .sidebar-card-header h3 { font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+  .person-upload { padding: 16px; }
+  .person-drop { border: 1.5px dashed var(--border-strong); border-radius: var(--radius-sm); min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: all 0.15s; text-align: center; padding: 20px; position: relative; overflow: hidden; }
+  .person-drop:hover { border-color: var(--accent); background: var(--accent-pale); }
+  .person-drop.has-image { padding: 0; border-style: solid; border-color: var(--border); min-height: 260px; }
+  .person-drop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--radius-sm) - 1px); }
+  .person-drop .drop-overlay { position: absolute; inset: 0; background: rgba(26,23,20,0.5); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.15s; border-radius: calc(var(--radius-sm) - 1px); }
+  .person-drop:hover .drop-overlay { opacity: 1; }
+  .person-drop .drop-overlay span { color: white; font-size: 12px; font-weight: 500; }
+  .drop-icon { width: 36px; height: 36px; background: var(--paper-warm); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .drop-icon svg { width: 18px; height: 18px; stroke: var(--ink-muted); fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .drop-label { font-size: 13px; color: var(--ink); font-weight: 500; }
+  .drop-sub { font-size: 11px; color: var(--ink-faint); }
+  .clothes-tabs { display: flex; gap: 2px; padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--paper-warm); }
+  .ctab { font-size: 11px; font-weight: 500; padding: 5px 10px; border-radius: var(--radius-pill); border: none; background: none; cursor: pointer; color: var(--ink-muted); font-family: var(--font-body); transition: all 0.15s; }
+  .ctab.active { background: var(--ink); color: var(--paper); }
+  .clothes-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; padding: 12px; }
+  .cloth-tile { border-radius: var(--radius-sm); overflow: hidden; border: 1.5px solid var(--border); aspect-ratio: 3/4; position: relative; cursor: pointer; transition: all 0.15s; background: var(--paper-warm); }
+  .cloth-tile:hover { border-color: var(--accent); }
+  .cloth-tile.selected { border-color: var(--violet); border-width: 2px; }
+  .cloth-tile img { width: 100%; height: 100%; object-fit: cover; }
+  .cloth-tile .tile-check { position: absolute; top: 5px; right: 5px; width: 18px; height: 18px; background: var(--violet); border-radius: 50%; display: none; align-items: center; justify-content: center; }
+  .cloth-tile.selected .tile-check { display: flex; }
+  .cloth-tile .tile-check svg { width: 10px; height: 10px; stroke: white; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .cloth-tile .tile-remove { position: absolute; top: 5px; left: 5px; width: 18px; height: 18px; background: rgba(26,23,20,0.55); border-radius: 50%; border: none; color: white; font-size: 13px; cursor: pointer; display: none; align-items: center; justify-content: center; line-height: 1; }
+  .cloth-tile:hover .tile-remove { display: flex; }
+  .cloth-tile .tile-name { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent,rgba(26,23,20,0.65)); padding: 20px 6px 5px; font-size: 9px; color: rgba(255,255,255,0.9); font-weight: 500; }
+  .add-tile { border: 1.5px dashed var(--border-strong); border-radius: var(--radius-sm); aspect-ratio: 3/4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; transition: all 0.15s; background: none; }
+  .add-tile:hover { background: var(--accent-pale); border-color: var(--accent); }
+  .add-tile svg { width: 18px; height: 18px; stroke: var(--ink-faint); fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .add-tile span { font-size: 10px; color: var(--ink-faint); }
+
+  /* MAIN */
+  .main-panel { display: flex; flex-direction: column; gap: 16px; }
+  .outfit-bar { background: var(--paper-card); border-radius: var(--radius); border: 1px solid var(--border); padding: 16px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .outfit-label { font-size: 12px; font-weight: 500; color: var(--ink-muted); white-space: nowrap; }
+  .outfit-chips { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
+  .ochip { font-size: 11px; padding: 4px 12px; background: var(--violet-pale); color: var(--violet); border-radius: var(--radius-pill); display: flex; align-items: center; gap: 5px; border: 1px solid rgba(107,95,160,0.2); }
+  .ochip button { background: none; border: none; cursor: pointer; color: var(--violet); font-size: 14px; line-height: 1; padding: 0; opacity: 0.6; }
+  .ochip button:hover { opacity: 1; }
+  .outfit-empty { font-size: 12px; color: var(--ink-faint); font-style: italic; }
+  .try-btn { padding: 10px 24px; background: var(--ink); color: var(--paper); border: none; border-radius: var(--radius-pill); font-size: 13px; font-weight: 500; cursor: pointer; font-family: var(--font-body); transition: all 0.15s; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+  .try-btn:hover:not(:disabled) { background: #3a3530; transform: translateY(-1px); }
+  .try-btn:disabled { background: var(--paper-warm); color: var(--ink-faint); cursor: not-allowed; transform: none; }
+
+  /* RESULT */
+  .result-panel { background: var(--paper-card); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; }
+  .result-panel-header { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .result-panel-header h3 { font-size: 14px; font-weight: 500; }
+  .result-layout { display: grid; grid-template-columns: 1fr 1fr; min-height: 480px; }
+  .result-image-side { border-right: 1px solid var(--border); display: flex; align-items: center; justify-content: center; background: var(--paper-warm); min-height: 480px; position: relative; overflow: hidden; }
+  .result-image-side img#tryonResultImg { width: 100%; height: 100%; object-fit: contain; max-height: 560px; display: block; }
+  .result-image-placeholder { text-align: center; padding: 40px; }
+  .result-image-placeholder svg { width: 48px; height: 48px; stroke: var(--ink-faint); fill: none; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 12px; }
+  .result-image-placeholder p { font-size: 13px; color: var(--ink-muted); }
+  .result-analysis-side { padding: 28px; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
+  .empty-analysis { color: var(--ink-faint); font-size: 13px; font-weight: 300; line-height: 1.7; }
+  .image-loading { position: absolute; inset: 0; background: var(--paper-warm); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+  .spinner { width: 36px; height: 36px; border: 2px solid var(--border-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-msg { text-align: center; }
+  .loading-msg p { font-size: 13px; color: var(--ink-muted); font-weight: 500; }
+  .loading-msg small { font-size: 11px; color: var(--ink-faint); margin-top: 4px; display: block; }
+  .progress-bar-wrap { width: 160px; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .progress-bar { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.4s ease; }
+  .result-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-deep); background: var(--accent-pale); padding: 4px 12px; border-radius: var(--radius-pill); }
+  .result-desc { font-size: 14px; line-height: 1.75; color: var(--ink); font-weight: 300; }
+  .score-row { display: grid; grid-template-columns: 1fr 1fr 1fr; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .score-cell { padding: 14px 10px; text-align: center; border-right: 1px solid var(--border); }
+  .score-cell:last-child { border-right: none; }
+  .score-num { font-family: var(--font-display); font-size: 26px; color: var(--violet); line-height: 1; }
+  .score-lbl { font-size: 9px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); margin-top: 4px; }
+  .result-tip { font-size: 13px; color: var(--ink-muted); line-height: 1.6; padding: 12px 14px; background: var(--paper-warm); border-radius: var(--radius-sm); border-left: 3px solid var(--accent); font-weight: 300; }
+  .result-tip strong { color: var(--ink); font-weight: 500; }
+  .download-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--ink-muted); border: 1px solid var(--border-strong); padding: 7px 14px; border-radius: var(--radius-pill); cursor: pointer; background: none; font-family: var(--font-body); text-decoration: none; transition: all 0.15s; }
+  .download-btn:hover { color: var(--ink); border-color: var(--ink); }
+  .error-box { font-size: 13px; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: var(--radius-sm); padding: 12px 16px; line-height: 1.5; }
+  .history-strip { background: var(--paper-card); border-radius: var(--radius); border: 1px solid var(--border); padding: 16px 20px; }
+  .history-strip h4 { font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); margin-bottom: 12px; }
+  .history-thumbs { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+  .h-thumb { width: 64px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); overflow: hidden; flex-shrink: 0; transition: border-color 0.15s; }
+  .h-thumb:hover { border-color: var(--accent); }
+  .h-thumb img { width: 100%; height: 80px; object-fit: cover; display: block; }
+  .h-thumb .h-label { background: rgba(26,23,20,0.65); font-size: 9px; color: white; text-align: center; padding: 3px 2px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  footer { border-top: 1px solid var(--border); background: var(--paper-warm); padding: 48px; margin-top: 80px; }
+  .footer-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
+  .footer-logo { font-family: var(--font-display); font-size: 20px; color: var(--ink); }
+  .footer-logo span { font-style: italic; color: var(--accent); }
+  .footer-copy { font-size: 12px; color: var(--ink-faint); }
+  @media (max-width: 900px) {
+    nav { padding: 0 24px; } .nav-links { display: none; }
+    .hero { grid-template-columns: 1fr; padding: 48px 24px; min-height: auto; gap: 40px; }
+    .hero-visual { height: 280px; } .hero-badge { display: none; }
+    .steps-section, .tool-section { padding: 48px 24px; }
+    .steps-grid, .tool-layout { grid-template-columns: 1fr; }
+    .result-layout { grid-template-columns: 1fr; }
+    .result-image-side { border-right: none; border-bottom: 1px solid var(--border); min-height: 300px; }
+    footer { padding: 32px 24px; } .footer-inner { flex-direction: column; gap: 12px; text-align: center; }
+  }
+  input[type=file] { display: none; }
+</style>
+</head>
+<body>
+
+<input type="file" id="personInput" accept="image/*">
+<input type="file" id="clothInput" accept="image/*">
+
+<nav>
+  <a href="#" class="nav-logo">Dra<span>pe</span></a>
+  <div class="nav-links">
+    <a href="#how-it-works">How it works</a>
+    <a href="#wardrobe">Try it</a>
+  </div>
+  <a href="#wardrobe" class="nav-cta">Open wardrobe</a>
+</nav>
+
+<section class="hero">
+  <div class="hero-text">
+    <p class="hero-eyebrow">AI-powered virtual try-on</p>
+    <h1 class="hero-headline">See clothes <em>on you</em> before you wear them</h1>
+    <p class="hero-sub">Upload your photo and your clothes. Drape uses AI to dress you in any combination — rendered directly onto your body, with styling scores and tips.</p>
+    <div class="hero-actions">
+      <a href="#wardrobe" class="btn-primary">Start styling</a>
+      <a href="#how-it-works" class="btn-ghost">How it works</a>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="hero-visual-inner">
+      <div class="hero-img-frame hero-img-main">
+        <div class="hero-img-placeholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Your photo</span>
+        </div>
+      </div>
+      <div class="hero-img-frame hero-img-accent">
+        <div class="hero-img-placeholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span>Virtually dressed</span>
+        </div>
+      </div>
+      <div class="hero-badge"><strong>9.2</strong>Style score</div>
+    </div>
+  </div>
+</section>
+
+<section class="steps-section" id="how-it-works">
+  <div class="steps-inner">
+    <p class="section-label">How it works</p>
+    <h2 class="section-title">From photo to dressed in seconds</h2>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-icon"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+        <h3>Upload your photo</h3>
+        <p>A clear full-body shot against a plain background works best. The AI uses your exact proportions and build.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-icon"><svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
+        <h3>Add your clothes</h3>
+        <p>Photograph each item flat or on a plain hanger. Upload as many as you like and organise by category.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></div>
+        <h3>See yourself dressed</h3>
+        <p>Select items and hit "Try on". IDM-VTON renders each garment onto your photo. Multiple items are layered sequentially.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="tool-section" id="wardrobe">
+  <div class="tool-header">
+    <p class="section-label">Your wardrobe</p>
+    <h2 class="section-title">Try on outfits</h2>
+  </div>
+  <div class="tool-layout">
+    <div class="sidebar">
+      <div class="sidebar-card">
+        <div class="sidebar-card-header"><h3>Your photo</h3></div>
+        <div class="person-upload">
+          <div class="person-drop" id="personDrop" onclick="document.getElementById('personInput').click()">
+            <div class="drop-icon"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+            <span class="drop-label">Upload photo</span>
+            <span class="drop-sub">Full body · plain background</span>
+            <div class="drop-overlay"><span>Change photo</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="sidebar-card">
+        <div class="sidebar-card-header"><h3>Clothes</h3></div>
+        <div class="clothes-tabs">
+          <button class="ctab active" onclick="switchTab('all',this)">All</button>
+          <button class="ctab" onclick="switchTab('tops',this)">Tops</button>
+          <button class="ctab" onclick="switchTab('bottoms',this)">Bottoms</button>
+          <button class="ctab" onclick="switchTab('shoes',this)">Shoes</button>
+        </div>
+        <div class="clothes-grid" id="clothesGrid"></div>
+      </div>
+    </div>
+
+    <div class="main-panel">
+      <div class="outfit-bar">
+        <span class="outfit-label">Selected:</span>
+        <div class="outfit-chips" id="outfitChips">
+          <span class="outfit-empty" id="emptyChipMsg">No items selected yet</span>
+        </div>
+        <button class="try-btn" id="tryBtn" onclick="tryOutfit()" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          Try on
+        </button>
+      </div>
+
+      <div class="result-panel">
+        <div class="result-panel-header">
+          <h3>Virtual try-on</h3>
+          <a class="download-btn" id="downloadBtn" style="display:none" download="drape-outfit.jpg">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Save image
+          </a>
+        </div>
+        <div class="result-layout">
+          <div class="result-image-side" id="resultImageSide">
+            <div class="result-image-placeholder" id="imagePlaceholder">
+              <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <p>Your try-on image<br>will appear here</p>
+            </div>
+          </div>
+          <div class="result-analysis-side" id="resultAnalysisSide">
+            <p class="empty-analysis" id="emptyAnalysis">Select clothes from your wardrobe and hit "Try on" to see yourself in the outfit — with AI styling scores and tips.</p>
+            <div id="analysisContent" style="display:none;flex-direction:column;gap:16px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="history-strip" id="historyStrip" style="display:none">
+        <h4>Previous looks</h4>
+        <div class="history-thumbs" id="historyThumbs"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo">Dra<span>pe</span></div>
+    <p class="footer-copy">Virtual try-on by IDM-VTON on Replicate · Analysis by Claude · Running locally</p>
+  </div>
+</footer>
+
+<script>
+const state = {
+  personFile: null, personSrc: null,
+  clothes: [], selected: new Set(), currentTab: 'all'
+};
+
+const catKW = {
+  tops: ['top','shirt','blouse','jacket','sweater','hoodie','tee','coat','polo','vest','cardigan'],
+  bottoms: ['pant','skirt','short','jean','trouser','legging','chino','jogger'],
+  shoes: ['shoe','boot','sneaker','sandal','heel','loafer','slipper','mule','flat']
+};
+function getCategory(name) {
+  const n = name.toLowerCase();
+  for (const [cat,kws] of Object.entries(catKW)) if (kws.some(k=>n.includes(k))) return cat;
+  return 'other';
+}
+
+document.getElementById('personInput').onchange = function(e) {
+  const file = e.target.files[0]; if (!file) return;
+  state.personFile = file;
+  const src = URL.createObjectURL(file);
+  state.personSrc = src;
+  const drop = document.getElementById('personDrop');
+  drop.classList.add('has-image');
+  let img = drop.querySelector('img');
+  if (!img) { img = document.createElement('img'); drop.appendChild(img); }
+  img.src = src;
+  drop.querySelector('.drop-icon').style.display = 'none';
+  drop.querySelector('.drop-label').style.display = 'none';
+  drop.querySelector('.drop-sub').style.display = 'none';
+  updateTryBtn(); e.target.value = '';
+};
+
+document.getElementById('clothInput').onchange = function(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const name = file.name.replace(/\.[^.]+$/,'').replace(/[-_]/g,' ');
+  const src = URL.createObjectURL(file);
+  const id = Date.now().toString();
+  state.clothes.push({ id, name, src, file, category: getCategory(name) });
+  renderClothes(); updateTryBtn(); e.target.value = '';
+};
+
+function renderClothes() {
+  const grid = document.getElementById('clothesGrid');
+  const filtered = state.currentTab==='all' ? state.clothes : state.clothes.filter(c=>c.category===state.currentTab);
+  grid.innerHTML = '';
+  filtered.forEach(item => {
+    const tile = document.createElement('div');
+    tile.className = 'cloth-tile'+(state.selected.has(item.id)?' selected':'');
+    tile.innerHTML = `<img src="${item.src}" alt="${item.name}">
+      <div class="tile-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+      <button class="tile-remove" onclick="removeCloth(event,'${item.id}')">×</button>
+      <div class="tile-name">${item.name}</div>`;
+    tile.onclick = ()=>toggleSelect(item.id);
+    grid.appendChild(tile);
+  });
+  const add = document.createElement('button');
+  add.className = 'add-tile';
+  add.innerHTML = `<svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Add</span>`;
+  add.onclick = ()=>document.getElementById('clothInput').click();
+  grid.appendChild(add);
+  renderChips();
+}
+
+function removeCloth(e,id) {
+  e.stopPropagation();
+  state.clothes = state.clothes.filter(c=>c.id!==id);
+  state.selected.delete(id);
+  renderClothes(); updateTryBtn();
+}
+function toggleSelect(id) {
+  state.selected.has(id)?state.selected.delete(id):state.selected.add(id);
+  renderClothes(); updateTryBtn();
+}
+function switchTab(tab,btn) {
+  state.currentTab=tab;
+  document.querySelectorAll('.ctab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); renderClothes();
+}
+function renderChips() {
+  const chips = document.getElementById('outfitChips');
+  chips.innerHTML='';
+  if (state.selected.size===0) {
+    chips.innerHTML =
+        '<div class="empty-chip">No items selected</div>';
+    return;
+  }
+  state.selected.forEach(id=>{
+    const item=state.clothes.find(c=>c.id===id); if(!item) return;
+    const chip=document.createElement('div'); chip.className='ochip';
+    chip.innerHTML=`${item.name}<button onclick="toggleSelect('${id}')" title="Remove">×</button>`;
+    chips.appendChild(chip);
+  });
+}
+function updateTryBtn() {
+  document.getElementById('tryBtn').disabled = !state.personFile || state.selected.size===0;
+}
+
+// ── Upload file via server proxy ──────────────────────────────────────────────
+async function uploadToBackend(personFile, garmentFile, clothType) {
+
+    const fd = new FormData();
+
+    fd.append('person', personFile);
+    fd.append('garment', garmentFile);
+    fd.append('cloth_type', clothType);
+
+    const response = await fetch('/api/tryon', {
+        method: 'POST',
+        body: fd
+    });
+
+    const data = await response.json();
+
+    if (data.status !== 'ok') {
+        throw new Error(data.message || 'Try-on failed');
+    }
+
+    return data.result_image;
+}
+
+// ── Run try-on prediction and poll ────────────────────────────────────────────
+async function runVTON(personFile, garmentFile, category) {
+
+    const clothType =
+        category === 'bottoms'
+            ? 'lower'
+            : 'upper';
+
+    const resultBase64 =
+        await uploadToBackend(
+            personFile,
+            garmentFile,
+            clothType
+        );
+
+    return {
+        status: 'succeeded',
+        output: [
+            `data:image/png;base64,${resultBase64}`
+        ]
+    };
+}
+
+function setLoadingStep(msg, sub='', progress=0) {
+  const side = document.getElementById('resultImageSide');
+  let overlay = side.querySelector('.image-loading');
+  if (!overlay) {
+    overlay = document.createElement('div'); overlay.className='image-loading';
+    side.appendChild(overlay);
+  }
+  overlay.innerHTML = `
+    <div class="spinner"></div>
+    <div class="loading-msg"><p>${msg}</p><small>${sub}</small></div>
+    <div class="progress-bar-wrap"><div class="progress-bar" style="width:${progress}%"></div></div>`;
+}
+function clearLoading() {
+  document.getElementById('resultImageSide').querySelector('.image-loading')?.remove();
+}
+
+async function tryOutfit() {
+  if (!state.personFile || state.selected.size===0) return;
+  const items = state.clothes.filter(c=>state.selected.has(c.id));
+
+  document.getElementById('tryBtn').disabled=true;
+  document.getElementById('imagePlaceholder').style.display='none';
+  document.getElementById('downloadBtn').style.display='none';
+  document.getElementById('emptyAnalysis').style.display='none';
+  document.getElementById('analysisContent').style.display='none';
+  document.getElementById('tryonResultImg')?.remove();
+  document.getElementById('wardrobe').scrollIntoView({behavior:'smooth',block:'start'});
+
+  try {
+    const total = items.length;
+    setLoadingStep('Uploading your photo…', 'Preparing for try-on', 5);
+
+    let currentPersonFile = state.personFile;
+    let finalResultUrl = null;
+    let finalResultBlob = null;
+
+    for (let i=0; i<items.length; i++) {
+      const item = items[i];
+      const pct = Math.round(10 + (i/total)*75);
+      setLoadingStep(
+        `Dressing you in ${item.name}…`,
+        `Item ${i+1} of ${total} · ~30 seconds each`,
+        pct
+      );
+
+      const result = await runVTON(
+        currentPersonFile,
+        item.file,
+        item.category
+      );
+
+      const resultUrl = result.output[0];
+      finalResultUrl = resultUrl;
+
+      if (i < items.length - 1) {
+
+        const response = await fetch(resultUrl);
+        const blob = await response.blob();
+
+        currentPersonFile =
+            new File(
+                [blob],
+                'tryon.png',
+                { type: 'image/png' }
+            );
+    } else {
+
+    const response = await fetch(resultUrl);
+    finalResultBlob = await response.blob();
+    }
+    }
+
+    setLoadingStep('Finishing up…', 'Almost there', 95);
+    clearLoading();
+
+    // Show result image from blob (reliable, no CORS)
+    const blobUrl = URL.createObjectURL(finalResultBlob);
+    const img = document.createElement('img');
+    img.id='tryonResultImg'; img.src=blobUrl; img.alt='Virtual try-on result';
+    document.getElementById('resultImageSide').appendChild(img);
+
+    const dl = document.getElementById('downloadBtn');
+    dl.href = blobUrl; dl.style.display='inline-flex';
+
+    // Claude analysis
+    showAnalysisLoading();
+    await runClaudeAnalysis(items, finalResultBlob);
+    saveHistory(blobUrl, items);
+
+  } catch(err) {
+    clearLoading();
+    document.getElementById('imagePlaceholder').style.display='block';
+    document.getElementById('imagePlaceholder').innerHTML=`<div class="error-box">⚠ ${err.message}</div>`;
+  }
+
+  document.getElementById('tryBtn').disabled=false;
+  updateTryBtn();
+}
+
+function showAnalysisLoading() {
+  const ac=document.getElementById('analysisContent');
+  ac.style.display='flex';
+  ac.innerHTML=`<div class="spinner" style="width:24px;height:24px;border-width:2px;margin:0"></div><p style="font-size:13px;color:var(--ink-muted)">Analysing your outfit…</p>`;
+}
+
+async function runClaudeAnalysis(items, resultBlob) {
+  const base64 = await new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=e=>res(e.target.result.split(',')[1]);
+    r.onerror=rej;
+    r.readAsDataURL(resultBlob);
+  });
+
+  const messages = [{
+    role:'user',
+    content:[
+      { type:'text', text:`You are a personal fashion stylist. This image shows a person wearing the following outfit: ${items.map(i=>i.name).join(', ')}.\n\nDescribe in 3-4 sentences how this outfit looks on this person — colour harmony, fit, style, and overall impression. Be vivid and encouraging.\n\nThen write:\nRATINGS: Style: X/10 | Color: X/10 | Occasion: X/10\n\nThen write "Tip:" followed by one specific, actionable styling suggestion.` },
+      { type:'image', source:{ type:'base64', media_type: resultBlob.type||'image/jpeg', data:base64 } }
+    ]
+  }];
+
+  try {
+    const resp = await fetch('/api/analyse', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'x-anthropic-key': '' },
+      body: JSON.stringify({ messages })
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error||'Analysis failed');
+    const text = data.content?.filter(b=>b.type==='text').map(b=>b.text).join('')||'';
+    renderAnalysis(text);
+  } catch(err) {
+    document.getElementById('analysisContent').innerHTML=`<p style="font-size:13px;color:var(--ink-muted)">Try-on complete! (Styling analysis unavailable: ${err.message})</p>`;
+  }
+}
+
+function renderAnalysis(text) {
+  const lines=text.split('\n').filter(l=>l.trim());
+  let desc=[],ratings=null,tip='';
+  lines.forEach(line=>{
+    if (line.startsWith('RATINGS:')) {
+      const m=line.match(/Style:\s*(\d+)\/10.*Color:\s*(\d+)\/10.*Occasion:\s*(\d+)\/10/);
+      if(m) ratings={style:m[1],color:m[2],occasion:m[3]};
+    } else if(line.startsWith('Tip:')) { tip=line.replace('Tip:','').trim(); }
+    else { desc.push(line); }
+  });
+  const ac=document.getElementById('analysisContent');
+  ac.style.display='flex';
+  let html=`<div class="result-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg> Outfit analysis</div>`;
+  if(desc.length) html+=`<p class="result-desc">${desc.join(' ')}</p>`;
+  if(ratings) html+=`<div class="score-row"><div class="score-cell"><div class="score-num">${ratings.style}</div><div class="score-lbl">Style</div></div><div class="score-cell"><div class="score-num">${ratings.color}</div><div class="score-lbl">Colour</div></div><div class="score-cell"><div class="score-num">${ratings.occasion}</div><div class="score-lbl">Occasion</div></div></div>`;
+  if(tip) html+=`<div class="result-tip"><strong>Styling tip:</strong> ${tip}</div>`;
+  ac.innerHTML=html;
+}
+
+function saveHistory(blobUrl, items) {
+  const strip=document.getElementById('historyStrip');
+  const thumbs=document.getElementById('historyThumbs');
+  strip.style.display='block';
+  const thumb=document.createElement('div'); thumb.className='h-thumb';
+  thumb.title=items.map(i=>i.name).join(' + ');
+  thumb.innerHTML=`<img src="${blobUrl}" alt="look"><div class="h-label">${items.map(i=>i.name).join(', ')}</div>`;
+  thumbs.insertBefore(thumb,thumbs.firstChild);
+  if(thumbs.children.length>8) thumbs.removeChild(thumbs.lastChild);
+}
+
+renderClothes();
+</script>
+</body>
+</html>

@@ -1,0 +1,2320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DRAPE — AI Fashion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<style>
+/* ══════════════════════════════════════
+   TOKENS
+══════════════════════════════════════ */
+:root {
+  --walnut:      #1a1208;
+  --walnut-mid:  #2c1f0e;
+  --walnut-lite: #3d2c14;
+  --gold:        #c9a84c;
+  --gold-lite:   #e8cc7a;
+  --gold-dim:    #8a6a28;
+  --cream:       #F7F4EF;
+  --cream-dark:  #EDE8DF;
+  --parchment:   #D9C5A1;
+  --accent:      #B89B72;
+  --text-dark:   #1A1A1A;
+  --text-mid:    #4a3f32;
+  --text-muted:  #8a7a6a;
+  --glow:        rgba(201,168,76,0.18);
+}
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+html,body { width:100%; height:100%; overflow:hidden; }
+body {
+  font-family:'Inter',sans-serif;
+  background:#0e0a04;
+  color:#e8d9c0;
+}
+button { cursor:pointer; border:none; background:none; font-family:inherit; }
+img { display:block; max-width:100%; }
+
+/* ══════════════════════════════════════
+   LAYERS / SCENES
+══════════════════════════════════════ */
+.scene {
+  position:fixed;
+  inset:0;
+  display:none;
+  overflow:hidden;
+}
+.scene.active { display:flex; }
+
+/* ══════════════════════════════════════
+   SCENE 1 — CLOSET DOOR
+══════════════════════════════════════ */
+#scene-door {
+  background: radial-gradient(ellipse at 50% 60%, #2c1a08 0%, #120c04 50%, #080502 100%);
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  perspective:1200px;
+}
+
+/* Ambient wall texture */
+#scene-door::before {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:
+    repeating-linear-gradient(90deg, transparent, transparent 80px, rgba(255,255,255,0.012) 80px, rgba(255,255,255,0.012) 81px),
+    repeating-linear-gradient(0deg, transparent, transparent 80px, rgba(255,255,255,0.012) 80px, rgba(255,255,255,0.012) 81px);
+  pointer-events:none;
+}
+
+/* Floor line */
+#scene-door::after {
+  content:'';
+  position:absolute;
+  bottom:0; left:0; right:0;
+  height:180px;
+  background:linear-gradient(to top, rgba(10,7,3,0.8), transparent);
+  pointer-events:none;
+}
+
+.door-frame {
+  position:relative;
+  width:540px;
+  max-width:92vw;
+  height:76vh;
+  max-height:700px;
+  transform-style:preserve-3d;
+  z-index:2;
+}
+
+/* Ornate frame border */
+.door-surround {
+  position:absolute;
+  inset:-28px;
+  border:2px solid rgba(201,168,76,0.25);
+  border-radius:4px;
+  pointer-events:none;
+}
+.door-surround::before {
+  content:'';
+  position:absolute;
+  inset:6px;
+  border:1px solid rgba(201,168,76,0.12);
+  border-radius:3px;
+}
+/* Corner ornaments */
+.door-surround::after {
+  content:'✦';
+  position:absolute;
+  top:-8px; left:50%;
+  transform:translateX(-50%);
+  color:var(--gold);
+  font-size:14px;
+  opacity:0.6;
+  text-shadow:0 0 12px rgba(201,168,76,0.8);
+}
+
+/* The two door panels */
+.door-panel {
+  position:absolute;
+  top:0; bottom:0;
+  width:50%;
+  background:
+    linear-gradient(180deg, #2e200a 0%, #1e1408 40%, #261a0a 70%, #1a1006 100%);
+  transform-origin:left center;
+  transform-style:preserve-3d;
+  transition:none;
+  overflow:hidden;
+}
+.door-panel.right {
+  left:50%;
+  transform-origin:right center;
+}
+.door-panel.left  { left:0;   border-right:1px solid rgba(201,168,76,0.15); }
+.door-panel.right { border-left:1px solid rgba(201,168,76,0.15); }
+
+/* Wood grain lines */
+.door-panel::before {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:repeating-linear-gradient(
+    180deg,
+    transparent 0px, transparent 22px,
+    rgba(0,0,0,0.08) 22px, rgba(0,0,0,0.08) 24px
+  );
+  pointer-events:none;
+}
+
+/* Panel inset carving — each door has 2 raised panels */
+.door-panel-inner {
+  position:absolute;
+  left:12px; right:12px;
+  border:1px solid rgba(201,168,76,0.18);
+  border-radius:2px;
+  background:linear-gradient(180deg, rgba(255,255,255,0.02) 0%, rgba(0,0,0,0.1) 100%);
+}
+.door-panel-inner::before {
+  content:'';
+  position:absolute;
+  inset:4px;
+  border:1px solid rgba(201,168,76,0.08);
+}
+.panel-top    { top:18px;  height:36%; }
+.panel-bottom { bottom:18px; height:50%; }
+
+/* Ornate carving in upper panel */
+.door-ornament {
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:4px;
+}
+.orn-line {
+  height:1px;
+  background:linear-gradient(90deg, transparent, rgba(201,168,76,0.3), transparent);
+}
+.orn-diamond {
+  font-size:11px;
+  color:var(--gold-dim);
+  opacity:0.5;
+}
+
+/* Door knob */
+.door-knob {
+  position:absolute;
+  top:50%;
+  transform:translateY(-50%);
+  width:14px; height:14px;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 35%, var(--gold-lite), var(--gold-dim));
+  box-shadow:0 0 8px rgba(201,168,76,0.4), inset 0 1px 2px rgba(255,255,255,0.3);
+}
+.door-panel.left  .door-knob { right:8px; }
+.door-panel.right .door-knob { left:8px; }
+
+/* Keyhole */
+.keyhole {
+  position:absolute;
+  top:50%; left:50%;
+  transform:translate(-50%, -50%);
+  z-index:10;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:0;
+}
+.keyhole-circle {
+  width:10px; height:10px;
+  border-radius:50%;
+  background:rgba(0,0,0,0.8);
+  border:1px solid rgba(201,168,76,0.3);
+  box-shadow:0 0 8px rgba(201,168,76,0.2);
+}
+.keyhole-slot {
+  width:5px; height:8px;
+  background:rgba(0,0,0,0.8);
+  border:1px solid rgba(201,168,76,0.3);
+  border-top:none;
+  border-radius:0 0 2px 2px;
+}
+
+/* Chandelier glow through gap */
+.door-glow {
+  position:absolute;
+  top:0; bottom:0;
+  left:50%; right:50%;
+  background:radial-gradient(ellipse at 50% 20%, rgba(255,220,120,0.0) 0%, transparent 100%);
+  transition:none;
+  z-index:1;
+  pointer-events:none;
+}
+
+/* DRAPE logo on door */
+.door-logo {
+  position:absolute;
+  bottom:38%;
+  left:0; right:0;
+  text-align:center;
+  z-index:5;
+  pointer-events:none;
+  user-select:none;
+}
+.door-logo-text {
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(48px, 9vw, 84px);
+  font-weight:400;
+  letter-spacing:0.22em;
+  color:transparent;
+  background:linear-gradient(160deg, var(--gold-lite) 0%, var(--gold) 45%, var(--gold-dim) 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  filter:drop-shadow(0 2px 12px rgba(201,168,76,0.5)) drop-shadow(0 0 40px rgba(201,168,76,0.2));
+  line-height:1;
+}
+.door-logo-sub {
+  margin-top:8px;
+  font-size:10px;
+  letter-spacing:0.45em;
+  text-transform:uppercase;
+  color:rgba(201,168,76,0.55);
+}
+
+/* Open CTA */
+.open-cta {
+  position:absolute;
+  bottom:22%;
+  left:0; right:0;
+  text-align:center;
+  z-index:6;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+  animation:ctaPulse 3s ease-in-out infinite;
+}
+@keyframes ctaPulse {
+  0%,100% { opacity:0.7; transform:translateY(0); }
+  50%      { opacity:1;   transform:translateY(-4px); }
+}
+.open-cta-label {
+  font-size:11px;
+  letter-spacing:0.20em;
+  text-transform:uppercase;
+  color:rgba(201,168,76,0.6);
+}
+.open-cta-btn {
+  width:44px; height:44px;
+  border-radius:50%;
+  border:1px solid rgba(201,168,76,0.35);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--gold);
+  font-size:18px;
+  background:rgba(201,168,76,0.06);
+  transition:background 0.3s, border-color 0.3s, transform 0.2s;
+}
+.open-cta-btn:hover {
+  background:rgba(201,168,76,0.14);
+  border-color:var(--gold);
+  transform:scale(1.1);
+}
+
+/* ══════════════════════════════════════
+   SCENE 2 — CLOSET INTERIOR
+══════════════════════════════════════ */
+#scene-closet {
+  background: radial-gradient(ellipse at 50% 0%, #3d2810 0%, #1e1408 40%, #110d05 100%);
+  flex-direction:row;
+  overflow:hidden;
+}
+
+/* Ambient ceiling light */
+.chandelier-glow {
+  position:absolute;
+  top:-80px; left:50%;
+  transform:translateX(-50%);
+  width:600px; height:400px;
+  border-radius:50%;
+  background:radial-gradient(ellipse at 50% 20%, rgba(255,210,100,0.22) 0%, rgba(255,180,60,0.08) 40%, transparent 70%);
+  pointer-events:none;
+  z-index:0;
+}
+
+/* Chandelier SVG hint */
+.chandelier-svg {
+  position:absolute;
+  top:0; left:50%;
+  transform:translateX(-50%);
+  z-index:2;
+  pointer-events:none;
+  opacity:0.75;
+}
+
+/* Left sidebar nav */
+.closet-sidebar {
+  width:64px;
+  background:rgba(10,7,3,0.5);
+  border-right:1px solid rgba(201,168,76,0.08);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:20px 0;
+  gap:6px;
+  z-index:10;
+  flex-shrink:0;
+}
+.sidebar-logo {
+  font-family:'Cormorant Garamond',serif;
+  font-size:11px;
+  letter-spacing:0.18em;
+  color:var(--gold);
+  writing-mode:vertical-rl;
+  text-orientation:mixed;
+  transform:rotate(180deg);
+  margin-bottom:20px;
+  opacity:0.9;
+}
+.sidebar-logo small {
+  display:block;
+  font-size:7px;
+  letter-spacing:0.3em;
+  color:rgba(201,168,76,0.45);
+  margin-top:4px;
+}
+.nav-icon {
+  width:40px; height:40px;
+  border-radius:10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:rgba(201,168,76,0.4);
+  font-size:16px;
+  transition:all 0.25s;
+  position:relative;
+}
+.nav-icon:hover, .nav-icon.active {
+  background:rgba(201,168,76,0.10);
+  color:var(--gold);
+}
+.nav-icon.active::before {
+  content:'';
+  position:absolute;
+  left:0; top:50%;
+  transform:translateY(-50%);
+  width:2px; height:20px;
+  background:var(--gold);
+  border-radius:0 1px 1px 0;
+}
+
+/* Main closet area */
+.closet-main {
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  z-index:5;
+}
+
+/* Top bar */
+.closet-topbar {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:18px 28px 16px;
+  background:linear-gradient(to bottom, rgba(10,7,3,0.7), transparent);
+  flex-shrink:0;
+}
+.closet-title {
+  font-family:'Cormorant Garamond',serif;
+  font-size:32px;
+  font-weight:400;
+  color:#e8d0a0;
+  letter-spacing:0.04em;
+}
+.closet-actions {
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.closet-icon-btn {
+  width:38px; height:38px;
+  border-radius:10px;
+  border:1px solid rgba(201,168,76,0.18);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:rgba(201,168,76,0.6);
+  font-size:15px;
+  transition:all 0.25s;
+}
+.closet-icon-btn:hover {
+  background:rgba(201,168,76,0.10);
+  color:var(--gold);
+  border-color:rgba(201,168,76,0.4);
+}
+.add-item-btn {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:8px 16px;
+  border-radius:8px;
+  border:1px solid rgba(201,168,76,0.30);
+  color:var(--gold);
+  font-size:11px;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  transition:all 0.25s;
+}
+.add-item-btn:hover {
+  background:rgba(201,168,76,0.12);
+  border-color:var(--gold);
+}
+
+/* Category tabs */
+.category-tabs {
+  display:flex;
+  gap:4px;
+  padding:0 28px 16px;
+  flex-shrink:0;
+}
+.cat-tab {
+  padding:7px 16px;
+  border-radius:30px;
+  font-size:12px;
+  font-weight:400;
+  letter-spacing:0.04em;
+  color:rgba(201,168,76,0.45);
+  border:1px solid transparent;
+  transition:all 0.25s;
+}
+.cat-tab:hover { color:rgba(201,168,76,0.8); }
+.cat-tab.active {
+  background:rgba(201,168,76,0.12);
+  border-color:rgba(201,168,76,0.25);
+  color:var(--gold);
+}
+
+/* Wardrobe grid */
+.wardrobe-scroll {
+  flex:1;
+  overflow-y:auto;
+  padding:0 28px 16px;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(201,168,76,0.2) transparent;
+}
+.wardrobe-scroll::-webkit-scrollbar { width:4px; }
+.wardrobe-scroll::-webkit-scrollbar-track { background:transparent; }
+.wardrobe-scroll::-webkit-scrollbar-thumb { background:rgba(201,168,76,0.2); border-radius:2px; }
+
+.wardrobe-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(160px, 1fr));
+  gap:14px;
+}
+
+/* Each clothing card — dark wood shelf look */
+.cloth-card {
+  background:linear-gradient(160deg, #2a1c0c 0%, #1e1408 100%);
+  border-radius:12px;
+  border:1px solid rgba(201,168,76,0.10);
+  overflow:hidden;
+  cursor:pointer;
+  position:relative;
+  transition:transform 0.3s cubic-bezier(0.22,0.68,0,1.2), box-shadow 0.3s, border-color 0.3s;
+  animation:cardEntrance 0.5s both;
+}
+@keyframes cardEntrance {
+  from { opacity:0; transform:translateY(20px) scale(0.96); }
+  to   { opacity:1; transform:none; }
+}
+.cloth-card:hover {
+  transform:translateY(-6px) scale(1.02);
+  box-shadow:0 16px 48px rgba(0,0,0,0.5), 0 0 0 1px rgba(201,168,76,0.22);
+  border-color:rgba(201,168,76,0.25);
+  z-index:2;
+}
+.cloth-card.selected {
+  border-color:var(--gold);
+  box-shadow:0 0 0 2px rgba(201,168,76,0.35), 0 12px 40px rgba(0,0,0,0.5);
+}
+
+/* Hanger SVG */
+.cloth-hanger {
+  display:flex;
+  justify-content:center;
+  padding-top:10px;
+  opacity:0.35;
+}
+
+.cloth-img-wrap {
+  width:100%;
+  aspect-ratio:3/4;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:8px 12px 6px;
+  position:relative;
+}
+.cloth-img {
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  filter:drop-shadow(0 4px 12px rgba(0,0,0,0.6));
+  transition:transform 0.3s;
+}
+.cloth-emoji {
+  font-size:56px;
+  filter:drop-shadow(0 4px 12px rgba(0,0,0,0.5));
+  transition:transform 0.3s;
+}
+.cloth-card:hover .cloth-img,
+.cloth-card:hover .cloth-emoji { transform:translateY(-4px) scale(1.04); }
+
+.cloth-meta {
+  padding:10px 12px 12px;
+  border-top:1px solid rgba(201,168,76,0.08);
+}
+.cloth-name {
+  font-family:'Cormorant Garamond',serif;
+  font-size:14px;
+  color:#d4b882;
+  font-weight:500;
+}
+.cloth-type {
+  font-size:10px;
+  letter-spacing:0.10em;
+  text-transform:uppercase;
+  color:rgba(201,168,76,0.4);
+  margin-top:2px;
+}
+
+/* Selected badge */
+.cloth-check {
+  position:absolute;
+  top:8px; right:8px;
+  width:22px; height:22px;
+  border-radius:50%;
+  background:var(--gold);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  font-size:11px;
+  color:#1a1000;
+  font-weight:700;
+}
+.cloth-card.selected .cloth-check { display:flex; }
+
+/* Bottom bar — person upload + try on */
+.closet-bottombar {
+  padding:16px 28px 20px;
+  background:linear-gradient(to top, rgba(10,7,3,0.85), transparent);
+  flex-shrink:0;
+  display:flex;
+  align-items:center;
+  gap:16px;
+}
+.person-upload-area {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex:1;
+  padding:12px 16px;
+  border-radius:12px;
+  border:1px dashed rgba(201,168,76,0.22);
+  cursor:pointer;
+  transition:border-color 0.3s, background 0.3s;
+  position:relative;
+}
+.person-upload-area:hover {
+  border-color:rgba(201,168,76,0.45);
+  background:rgba(201,168,76,0.05);
+}
+.person-upload-area input {
+  position:absolute;
+  inset:0;
+  opacity:0;
+  cursor:pointer;
+}
+.person-thumb {
+  width:44px; height:56px;
+  border-radius:8px;
+  background:rgba(201,168,76,0.08);
+  border:1px solid rgba(201,168,76,0.15);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:20px;
+  overflow:hidden;
+  flex-shrink:0;
+}
+.person-thumb img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:none;
+}
+.person-upload-text strong {
+  display:block;
+  font-size:12px;
+  color:#c9a84c;
+  font-weight:500;
+}
+.person-upload-text span {
+  font-size:10px;
+  color:rgba(201,168,76,0.4);
+}
+
+/* Mask selector */
+.mask-row {
+  display:flex;
+  gap:6px;
+}
+.mask-pill {
+  padding:6px 12px;
+  border-radius:20px;
+  border:1px solid rgba(201,168,76,0.18);
+  font-size:10px;
+  letter-spacing:0.08em;
+  text-transform:uppercase;
+  color:rgba(201,168,76,0.45);
+  transition:all 0.2s;
+}
+.mask-pill.active, .mask-pill:hover {
+  border-color:var(--gold);
+  color:var(--gold);
+  background:rgba(201,168,76,0.08);
+}
+
+.tryon-btn {
+  padding:14px 32px;
+  background:linear-gradient(135deg, var(--gold) 0%, #a07828 100%);
+  color:#1a1000;
+  border-radius:10px;
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:0.14em;
+  text-transform:uppercase;
+  transition:opacity 0.3s, transform 0.2s, box-shadow 0.3s;
+  flex-shrink:0;
+  box-shadow:0 4px 20px rgba(201,168,76,0.30);
+  white-space:nowrap;
+}
+.tryon-btn:hover:not(:disabled) {
+  opacity:0.9;
+  transform:translateY(-1px);
+  box-shadow:0 8px 28px rgba(201,168,76,0.40);
+}
+.tryon-btn:disabled {
+  opacity:0.35;
+  cursor:not-allowed;
+}
+
+/* Select hint */
+.select-hint {
+  position:absolute;
+  bottom:100px;
+  left:50%;
+  transform:translateX(-50%);
+  font-size:11px;
+  letter-spacing:0.14em;
+  text-transform:uppercase;
+  color:rgba(201,168,76,0.35);
+  display:flex;
+  align-items:center;
+  gap:8px;
+  pointer-events:none;
+}
+.select-hint::before, .select-hint::after {
+  content:'';
+  width:24px; height:1px;
+  background:rgba(201,168,76,0.2);
+}
+
+/* Empty wardrobe */
+.wardrobe-empty {
+  grid-column:1/-1;
+  text-align:center;
+  padding:60px 0;
+  color:rgba(201,168,76,0.35);
+}
+.wardrobe-empty-icon { font-size:48px; margin-bottom:16px; }
+.wardrobe-empty h3 {
+  font-family:'Cormorant Garamond',serif;
+  font-size:22px;
+  font-weight:400;
+  color:rgba(201,168,76,0.5);
+  margin-bottom:6px;
+}
+.wardrobe-empty p { font-size:12px; }
+
+/* ══════════════════════════════════════
+   SCENE 3 — GENERATING
+══════════════════════════════════════ */
+#scene-generating {
+  background: var(--cream);
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+}
+
+.gen-layout {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:0;
+  width:100%;
+  max-width:900px;
+  height:80vh;
+  max-height:620px;
+  border-radius:20px;
+  overflow:hidden;
+  box-shadow:0 32px 80px rgba(26,18,8,0.18);
+}
+
+/* Left — steps */
+.gen-left {
+  background:var(--cream);
+  padding:52px 44px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:0;
+}
+.gen-heading {
+  font-family:'Cormorant Garamond',serif;
+  font-size:42px;
+  font-weight:400;
+  color:var(--text-dark);
+  line-height:1.1;
+  margin-bottom:48px;
+}
+.gen-heading em {
+  font-style:italic;
+  color:var(--accent);
+}
+
+.gen-steps { display:flex; flex-direction:column; gap:24px; }
+.gen-step  { display:flex; flex-direction:column; gap:8px; opacity:0.35; transition:opacity 0.4s; }
+.gen-step.active { opacity:1; }
+.gen-step.done   { opacity:0.55; }
+
+.gen-step-row {
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.gen-step-dot {
+  width:10px; height:10px;
+  border-radius:50%;
+  border:1.5px solid rgba(184,155,114,0.4);
+  flex-shrink:0;
+  transition:all 0.4s;
+  position:relative;
+}
+.gen-step.active .gen-step-dot {
+  background:var(--accent);
+  border-color:var(--accent);
+  box-shadow:0 0 0 4px rgba(184,155,114,0.15);
+}
+.gen-step.done .gen-step-dot {
+  background:var(--parchment);
+  border-color:var(--parchment);
+}
+.gen-step-name {
+  font-size:13px;
+  font-weight:400;
+  color:var(--text-dark);
+  flex:1;
+}
+.gen-step-pct {
+  font-family:'Cormorant Garamond',serif;
+  font-size:16px;
+  color:var(--accent);
+  min-width:38px;
+  text-align:right;
+}
+.gen-track {
+  margin-left:22px;
+  height:2px;
+  background:rgba(184,155,114,0.15);
+  border-radius:1px;
+  overflow:hidden;
+}
+.gen-fill {
+  height:100%;
+  background:linear-gradient(90deg, var(--parchment), var(--accent));
+  border-radius:1px;
+  width:0%;
+  transition:width 0.4s ease;
+}
+
+.gen-tip {
+  margin-top:auto;
+  padding:14px 16px;
+  background:rgba(184,155,114,0.08);
+  border-radius:10px;
+  border:1px solid rgba(184,155,114,0.15);
+}
+.gen-tip-label {
+  font-size:9px;
+  letter-spacing:0.18em;
+  text-transform:uppercase;
+  color:var(--accent);
+  margin-bottom:4px;
+}
+.gen-tip-text { font-size:11px; color:var(--text-muted); line-height:1.5; }
+
+/* Right — decorative fabric/arch */
+.gen-right {
+  background:linear-gradient(160deg, #e8dcc8 0%, #d4c4a0 100%);
+  position:relative;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.gen-arch {
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  pointer-events:none;
+}
+/* Fabric swirl — pure CSS */
+.gen-fabric {
+  position:absolute;
+  inset:-40px;
+  border-radius:50% 30% 60% 40%;
+  background:linear-gradient(135deg, rgba(255,240,210,0.7) 0%, rgba(210,185,140,0.4) 50%, rgba(180,155,100,0.2) 100%);
+  animation:fabricFloat 8s ease-in-out infinite;
+  transform-origin:60% 40%;
+}
+.gen-fabric-2 {
+  position:absolute;
+  inset:-60px;
+  border-radius:40% 60% 30% 70%;
+  background:linear-gradient(220deg, rgba(245,228,195,0.5) 0%, rgba(200,175,130,0.3) 60%, transparent 100%);
+  animation:fabricFloat2 11s ease-in-out infinite;
+  transform-origin:40% 60%;
+}
+@keyframes fabricFloat {
+  0%,100% { transform:rotate(0deg) scale(1); }
+  33%      { transform:rotate(6deg) scale(1.04); }
+  66%      { transform:rotate(-4deg) scale(0.97); }
+}
+@keyframes fabricFloat2 {
+  0%,100% { transform:rotate(0deg) scale(1); }
+  40%      { transform:rotate(-8deg) scale(1.05); }
+  70%      { transform:rotate(5deg) scale(0.98); }
+}
+/* Arch shape overlay */
+.gen-arch-shape {
+  position:absolute;
+  bottom:0; left:50%;
+  transform:translateX(-50%);
+  width:200px; height:300px;
+  border-radius:100px 100px 0 0;
+  background:rgba(247,244,239,0.25);
+  backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,0.4);
+  border-bottom:none;
+}
+
+/* ══════════════════════════════════════
+   SCENE 4 — RESULT
+══════════════════════════════════════ */
+#scene-result {
+  background:var(--cream);
+  align-items:flex-start;
+  justify-content:center;
+  padding:80px 40px 40px;
+  overflow-y:auto;
+}
+
+.result-container {
+  width:100%;
+  max-width:960px;
+  display:grid;
+  grid-template-columns:1fr 300px;
+  gap:32px;
+  align-items:start;
+  opacity:0;
+  transform:translateY(24px);
+  transition:opacity 0.8s ease, transform 0.8s cubic-bezier(0.22,0.68,0,1.1);
+}
+.result-container.shown { opacity:1; transform:none; }
+
+/* Result image panel — arched */
+.result-image-panel {
+  background:linear-gradient(160deg, #ede5d5 0%, #d4c4a0 100%);
+  border-radius:120px 120px 24px 24px;
+  overflow:hidden;
+  aspect-ratio:2/3;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+  box-shadow:0 24px 64px rgba(26,18,8,0.18);
+}
+.result-placeholder-icon {
+  font-size:72px;
+  opacity:0.2;
+  color:var(--accent);
+}
+#result-img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:none;
+}
+.result-image-shimmer {
+  position:absolute;
+  inset:0;
+  background:linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.18) 50%, transparent 70%);
+  transform:translateX(-100%);
+  animation:shimmerReveal 1.4s ease 0.3s both;
+}
+@keyframes shimmerReveal {
+  to { transform:translateX(200%); }
+}
+
+/* Right panel */
+.result-right {
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  padding-top:20px;
+}
+.result-label {
+  font-size:10px;
+  letter-spacing:0.22em;
+  text-transform:uppercase;
+  color:var(--accent);
+  margin-bottom:6px;
+}
+.result-title {
+  font-family:'Cormorant Garamond',serif;
+  font-size:36px;
+  font-weight:400;
+  color:var(--text-dark);
+  line-height:1.1;
+  margin-bottom:32px;
+}
+
+/* Metrics — horizontal bars */
+.metrics { display:flex; flex-direction:column; gap:14px; margin-bottom:32px; }
+.metric-row {
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.metric-name {
+  font-size:12px;
+  color:var(--text-mid);
+  width:110px;
+  flex-shrink:0;
+}
+.metric-track {
+  flex:1;
+  height:3px;
+  background:rgba(184,155,114,0.15);
+  border-radius:2px;
+  overflow:hidden;
+}
+.metric-fill {
+  height:100%;
+  background:linear-gradient(90deg, var(--parchment), var(--accent));
+  border-radius:2px;
+  width:0%;
+  transition:width 1.2s cubic-bezier(0.4,0,0.2,1);
+}
+.metric-val {
+  font-family:'Cormorant Garamond',serif;
+  font-size:16px;
+  color:var(--text-dark);
+  width:36px;
+  text-align:right;
+  flex-shrink:0;
+}
+
+/* Action buttons */
+.result-actions {
+  display:flex;
+  gap:10px;
+  margin-bottom:20px;
+}
+.result-icon-btn {
+  width:44px; height:44px;
+  border-radius:10px;
+  border:1px solid rgba(26,18,8,0.12);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:16px;
+  color:var(--text-mid);
+  transition:all 0.25s;
+}
+.result-icon-btn:hover {
+  border-color:var(--accent);
+  color:var(--accent);
+  background:rgba(184,155,114,0.06);
+}
+.result-icon-btn span { font-size:9px; display:block; margin-top:2px; }
+.result-icon-btn-inner { display:flex; flex-direction:column; align-items:center; gap:2px; }
+.result-icon-label { font-size:9px; letter-spacing:0.06em; }
+
+.btn-try-another {
+  width:100%;
+  padding:16px;
+  background:var(--text-dark);
+  color:var(--cream);
+  border-radius:10px;
+  font-size:12px;
+  font-weight:500;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  transition:background 0.3s, transform 0.2s;
+}
+.btn-try-another:hover {
+  background:#3d2c14;
+  transform:translateY(-1px);
+}
+
+/* ══════════════════════════════════════
+   TRANSITIONS
+══════════════════════════════════════ */
+.scene-cover {
+  position:fixed;
+  inset:0;
+  background:#080502;
+  z-index:9999;
+  pointer-events:none;
+  opacity:0;
+}
+
+/* ══════════════════════════════════════
+   TOAST
+══════════════════════════════════════ */
+.toast {
+  position:fixed;
+  bottom:28px; left:50%;
+  transform:translateX(-50%) translateY(12px);
+  background:rgba(26,18,8,0.9);
+  color:#c9a84c;
+  padding:10px 24px;
+  border-radius:30px;
+  font-size:11px;
+  letter-spacing:0.08em;
+  border:1px solid rgba(201,168,76,0.2);
+  z-index:9998;
+  opacity:0;
+  transition:opacity 0.3s, transform 0.3s;
+  pointer-events:none;
+}
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* ══════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════ */
+@media (max-width:768px) {
+  .closet-sidebar { width:50px; }
+  .wardrobe-grid  { grid-template-columns:repeat(2, 1fr); gap:10px; }
+  .gen-layout     { grid-template-columns:1fr; height:auto; max-height:none; border-radius:0; }
+  .gen-right      { height:200px; }
+  .result-container { grid-template-columns:1fr; }
+  .closet-title   { font-size:22px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
+}
+
+/* ══════════════════════════════════════
+   BACKEND STATUS PILL (topbar)
+══════════════════════════════════════ */
+.backend-pill {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-size:10px;
+  letter-spacing:0.08em;
+  text-transform:uppercase;
+  padding:5px 12px;
+  border-radius:20px;
+  border:1px solid rgba(201,168,76,0.18);
+  color:rgba(201,168,76,0.5);
+}
+.backend-pill .dot { width:6px; height:6px; border-radius:50%; background:currentColor; flex-shrink:0; }
+.backend-pill.ok   { color:#8fd19e; border-color:rgba(143,209,158,0.3); }
+.backend-pill.bad  { color:#e08a7d; border-color:rgba(224,138,125,0.3); }
+
+/* ══════════════════════════════════════
+   MODALS (settings + stylist + history)
+   Shared dark/gold theme, distinct from
+   the cream "generating/result" scenes.
+══════════════════════════════════════ */
+.dmodal-bg {
+  position:fixed; inset:0; z-index:500;
+  background:rgba(6,4,2,0.72);
+  backdrop-filter:blur(4px);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+}
+.dmodal-bg.open { display:flex; }
+.dmodal {
+  width:100%;
+  background:linear-gradient(160deg, #241808 0%, #170f06 100%);
+  border:1px solid rgba(201,168,76,0.22);
+  border-radius:16px;
+  padding:30px;
+  box-shadow:0 30px 80px rgba(0,0,0,0.6);
+  max-height:82vh;
+  overflow-y:auto;
+  position:relative;
+}
+.dmodal.narrow { max-width:420px; }
+.dmodal.wide   { max-width:820px; }
+.dmodal-close {
+  position:absolute; top:18px; right:18px;
+  width:30px; height:30px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  color:rgba(201,168,76,0.6); font-size:16px;
+  border:1px solid rgba(201,168,76,0.18);
+}
+.dmodal-close:hover { color:var(--gold); border-color:var(--gold); }
+.dmodal h2 {
+  font-family:'Cormorant Garamond',serif;
+  font-size:26px; font-weight:400;
+  color:#e8d0a0; margin-bottom:6px;
+}
+.dmodal-sub { font-size:12px; color:rgba(201,168,76,0.45); line-height:1.6; margin-bottom:22px; }
+.dsection { margin-bottom:20px; }
+.dsection label {
+  display:block; font-size:10px; font-weight:500; letter-spacing:0.1em;
+  text-transform:uppercase; color:rgba(201,168,76,0.55); margin-bottom:8px;
+}
+.dsection p { font-size:12px; color:rgba(201,168,76,0.4); margin-bottom:10px; line-height:1.5; }
+.dsection p a { color:var(--gold); text-decoration:none; }
+.dkey-input {
+  width:100%; font-size:13px; padding:11px 14px;
+  border:1px solid rgba(201,168,76,0.25); border-radius:8px;
+  background:rgba(0,0,0,0.25); color:#e8d0a0; outline:none;
+  font-family:'Inter',sans-serif;
+}
+.dkey-input:focus { border-color:var(--gold); }
+.dkey-status { font-size:11px; margin-top:6px; min-height:14px; }
+.dkey-status.ok  { color:#8fd19e; }
+.dkey-status.err { color:#e08a7d; }
+.dsave-btn {
+  width:100%; padding:13px; margin-top:6px;
+  background:linear-gradient(135deg, var(--gold) 0%, #a07828 100%);
+  color:#1a1000; border-radius:9px; font-size:12px; font-weight:600;
+  letter-spacing:0.1em; text-transform:uppercase;
+}
+.dsave-btn:hover { opacity:0.9; }
+
+/* Stylist */
+.style-chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+.style-chip {
+  font-size:11px; font-weight:500; padding:7px 14px; border-radius:20px;
+  border:1px solid rgba(201,168,76,0.22); color:rgba(201,168,76,0.55);
+  transition:all 0.2s;
+}
+.style-chip:hover { border-color:var(--gold); color:var(--gold); }
+.style-chip.active { background:rgba(201,168,76,0.16); border-color:var(--gold); color:var(--gold); }
+.looks-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:14px; }
+.look-card {
+  border:1px solid rgba(201,168,76,0.16); border-radius:12px; padding:16px;
+  background:rgba(255,255,255,0.02); display:flex; flex-direction:column; gap:9px;
+}
+.look-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+.look-card h4 { font-family:'Cormorant Garamond',serif; font-size:18px; color:#e8d0a0; font-weight:500; line-height:1.2; }
+.look-style-tag {
+  font-size:8.5px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase;
+  color:#1a1000; background:var(--gold-lite); padding:3px 8px; border-radius:20px; white-space:nowrap;
+}
+.look-stars { color:var(--gold); font-size:13px; letter-spacing:1px; }
+.look-items { list-style:none; display:flex; flex-direction:column; gap:5px; }
+.look-items li { font-size:12px; color:rgba(201,168,76,0.6); display:flex; gap:6px; align-items:center; }
+.look-items li svg { width:11px; height:11px; stroke:#8fd19e; flex-shrink:0; fill:none; stroke-width:2.5; }
+.try-look-btn {
+  margin-top:auto; padding:9px 14px; border-radius:20px;
+  background:linear-gradient(135deg, var(--gold) 0%, #a07828 100%);
+  color:#1a1000; font-size:11px; font-weight:600; letter-spacing:0.05em;
+}
+.try-look-btn:hover { opacity:0.9; }
+.try-look-btn:disabled { opacity:0.3; cursor:not-allowed; }
+.dstylist-empty { font-size:12px; color:rgba(201,168,76,0.4); padding:30px 10px; text-align:center; line-height:1.6; grid-column:1/-1; }
+.dstylist-loading { display:flex; align-items:center; gap:10px; padding:20px 4px; font-size:12px; color:rgba(201,168,76,0.5); }
+.dspinner { width:16px; height:16px; border:2px solid rgba(201,168,76,0.25); border-top-color:var(--gold); border-radius:50%; animation:dspin 0.8s linear infinite; }
+@keyframes dspin { to { transform:rotate(360deg); } }
+
+/* Dress Me trigger + history strip */
+.dress-me-btn {
+  display:flex; align-items:center; gap:6px; padding:8px 16px;
+  border-radius:8px; border:1px solid rgba(201,168,76,0.30); color:var(--gold);
+  font-size:11px; letter-spacing:0.1em; text-transform:uppercase; transition:all 0.25s;
+}
+.dress-me-btn:hover { background:rgba(201,168,76,0.12); border-color:var(--gold); }
+.history-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; }
+.history-thumb { border:1px solid rgba(201,168,76,0.15); border-radius:10px; overflow:hidden; cursor:pointer; background:rgba(255,255,255,0.02); }
+.history-thumb img { width:100%; height:120px; object-fit:cover; display:block; }
+.history-thumb p { font-size:9.5px; color:rgba(201,168,76,0.5); padding:5px 6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* Result analysis text (real Claude output, only rendered when a key is set) */
+.result-desc { font-size:13px; line-height:1.7; color:var(--text-mid); font-weight:300; margin-bottom:18px; }
+.result-tip {
+  font-size:12px; color:var(--text-muted); line-height:1.6; padding:11px 14px;
+  background:rgba(184,155,114,0.08); border-radius:9px; border-left:3px solid var(--accent);
+  margin-bottom:20px;
+}
+.result-tip strong { color:var(--text-dark); font-weight:500; }
+.metrics-empty { font-size:12px; color:var(--text-muted); line-height:1.6; margin-bottom:24px; }
+</style>
+</head>
+<body>
+
+<!-- Scene transition cover -->
+<div class="scene-cover" id="cover"></div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ════════════════════════════════════
+     SCENE 1 — DOOR
+════════════════════════════════════ -->
+<div class="scene active" id="scene-door">
+
+  <!-- Wood floor gradient -->
+  <div style="position:absolute;bottom:0;left:0;right:0;height:30vh;background:linear-gradient(to top,#1a1006,transparent);pointer-events:none;z-index:1;"></div>
+
+  <div class="door-frame" id="door-frame">
+
+    <!-- Ornate frame -->
+    <div class="door-surround"></div>
+
+    <!-- Glow between doors -->
+    <div class="door-glow" id="door-glow"></div>
+
+    <!-- LEFT PANEL -->
+    <div class="door-panel left" id="door-left">
+      <div class="door-panel-inner panel-top">
+        <div class="door-ornament">
+          <div class="orn-line" style="width:60%;"></div>
+          <div class="orn-diamond">◆</div>
+          <div class="orn-line" style="width:40%;"></div>
+        </div>
+      </div>
+      <div class="door-panel-inner panel-bottom"></div>
+      <div class="door-knob"></div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="door-panel right" id="door-right">
+      <div class="door-panel-inner panel-top">
+        <div class="door-ornament">
+          <div class="orn-line" style="width:60%;"></div>
+          <div class="orn-diamond">◆</div>
+          <div class="orn-line" style="width:40%;"></div>
+        </div>
+      </div>
+      <div class="door-panel-inner panel-bottom"></div>
+      <div class="door-knob"></div>
+    </div>
+
+    <!-- Center keyhole -->
+    <div class="keyhole">
+      <div class="keyhole-circle"></div>
+      <div class="keyhole-slot"></div>
+    </div>
+
+    <!-- Logo on door (centered) -->
+    <div class="door-logo">
+      <div class="door-logo-text">DRAPE</div>
+      <div class="door-logo-sub">AI Fashion</div>
+    </div>
+
+    <!-- Open CTA -->
+    <div class="open-cta">
+      <div class="open-cta-label">Open your closet</div>
+      <button class="open-cta-btn" id="open-btn" onclick="openDoor()" aria-label="Open closet">
+        ✦
+      </button>
+    </div>
+
+  </div><!-- /door-frame -->
+
+  <!-- Corner gold ornaments -->
+  <div style="position:absolute;bottom:32px;right:32px;font-family:'Cormorant Garamond',serif;font-size:11px;letter-spacing:0.14em;color:rgba(201,168,76,0.3);">Est. 2025</div>
+</div>
+
+<!-- ════════════════════════════════════
+     SCENE 2 — CLOSET INTERIOR
+════════════════════════════════════ -->
+<div class="scene" id="scene-closet">
+
+  <!-- Ambient glow from chandelier -->
+  <div class="chandelier-glow"></div>
+
+  <!-- Chandelier SVG -->
+  <svg class="chandelier-svg" width="160" height="90" viewBox="0 0 160 90" fill="none">
+    <line x1="80" y1="0" x2="80" y2="28" stroke="rgba(201,168,76,0.4)" stroke-width="1"/>
+    <ellipse cx="80" cy="32" rx="28" ry="6" fill="rgba(201,168,76,0.08)" stroke="rgba(201,168,76,0.25)" stroke-width="0.8"/>
+    <line x1="52" y1="32" x2="44" y2="60" stroke="rgba(201,168,76,0.3)" stroke-width="0.8"/>
+    <line x1="80" y1="32" x2="80" y2="64" stroke="rgba(201,168,76,0.3)" stroke-width="0.8"/>
+    <line x1="108" y1="32" x2="116" y2="60" stroke="rgba(201,168,76,0.3)" stroke-width="0.8"/>
+    <circle cx="44" cy="63" r="3" fill="rgba(255,220,120,0.6)"/>
+    <circle cx="80" cy="67" r="3" fill="rgba(255,220,120,0.6)"/>
+    <circle cx="116" cy="63" r="3" fill="rgba(255,220,120,0.6)"/>
+    <!-- Glow blobs -->
+    <circle cx="44" cy="63" r="8" fill="rgba(255,210,100,0.12)"/>
+    <circle cx="80" cy="67" r="10" fill="rgba(255,210,100,0.12)"/>
+    <circle cx="116" cy="63" r="8" fill="rgba(255,210,100,0.12)"/>
+  </svg>
+
+  <!-- Sidebar -->
+  <div class="closet-sidebar">
+    <div class="sidebar-logo">DRAPE<small>AI</small></div>
+    <button class="nav-icon" title="Home" onclick="goHome()">⌂</button>
+    <button class="nav-icon active" title="Wardrobe">⊞</button>
+    <button class="nav-icon" title="Favourites">♡</button>
+    <button class="nav-icon" title="History" onclick="History.open()">◷</button>
+    <button class="nav-icon" title="Profile" style="margin-top:auto;">◯</button>
+    <button class="nav-icon" title="Settings" onclick="openSettings()">⚙</button>
+  </div>
+
+  <!-- Main -->
+  <div class="closet-main">
+
+    <!-- Top bar -->
+    <div class="closet-topbar">
+      <div class="closet-title">My Wardrobe</div>
+      <div class="closet-actions">
+        <span class="backend-pill" id="backend-pill"><span class="dot"></span>Checking backend…</span>
+        <button class="dress-me-btn" onclick="Stylist.open()">✨ Dress Me</button>
+        <button class="closet-icon-btn" title="Search">⌕</button>
+        <label class="add-item-btn" for="wardrobe-upload">
+          <span style="font-size:15px;font-weight:300;">+</span> Add
+        </label>
+        <input type="file" id="wardrobe-upload" accept="image/*" multiple style="display:none;" onchange="addItems(event)"/>
+      </div>
+    </div>
+
+    <!-- Categories -->
+    <div class="category-tabs">
+      <button class="cat-tab active" data-cat="all">All</button>
+      <button class="cat-tab" data-cat="tops">Tops</button>
+      <button class="cat-tab" data-cat="bottoms">Bottoms</button>
+      <button class="cat-tab" data-cat="dresses">Dresses</button>
+      <button class="cat-tab" data-cat="outerwear">Outerwear</button>
+      <button class="cat-tab" data-cat="shoes">Shoes</button>
+      <button class="cat-tab" data-cat="accessories">Accessories</button>
+    </div>
+
+    <!-- Grid -->
+    <div class="wardrobe-scroll">
+      <div class="wardrobe-grid" id="wardrobe-grid">
+        <div class="wardrobe-empty">
+          <div class="wardrobe-empty-icon">✦</div>
+          <h3>Your wardrobe awaits</h3>
+          <p>Add your first piece to begin</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom bar -->
+    <div class="closet-bottombar">
+      <!-- Person upload -->
+      <label class="person-upload-area" id="person-upload-area" title="Upload your photo">
+        <input type="file" accept="image/*" id="person-input" onchange="handlePerson(event)"/>
+        <div class="person-thumb" id="person-thumb">
+          <span id="person-icon">🧍</span>
+          <img id="person-preview-small" alt=""/>
+        </div>
+        <div class="person-upload-text">
+          <strong id="person-label">Upload your photo</strong>
+          <span>Full-body, front-facing</span>
+        </div>
+      </label>
+
+      <!-- Mask selector -->
+      <div class="mask-row">
+        <button class="mask-pill active" data-mask="upper">Upper</button>
+        <button class="mask-pill" data-mask="lower">Lower</button>
+        <button class="mask-pill" data-mask="overall">Full</button>
+      </div>
+
+      <!-- Try On -->
+      <button class="tryon-btn" id="tryon-btn" disabled onclick="startTryOn()">
+        Try On
+      </button>
+    </div>
+
+    <!-- Select hint -->
+    <div class="select-hint" id="select-hint">
+      ⊞ &nbsp;Select an item to style
+    </div>
+
+  </div><!-- /closet-main -->
+</div><!-- /scene-closet -->
+
+<!-- ════════════════════════════════════
+     SCENE 3 — GENERATING
+════════════════════════════════════ -->
+<div class="scene" id="scene-generating">
+  <div class="gen-layout">
+
+    <!-- Left: steps -->
+    <div class="gen-left">
+      <div class="gen-heading">Generating<br><em>your look...</em></div>
+      <div class="gen-steps" id="gen-steps"></div>
+      <div class="gen-tip" style="margin-top:40px;">
+        <div class="gen-tip-label">Tip</div>
+        <div class="gen-tip-text">Good lighting and front-facing photos give the best results.</div>
+      </div>
+    </div>
+
+    <!-- Right: fabric art -->
+    <div class="gen-right">
+      <div class="gen-fabric"></div>
+      <div class="gen-fabric-2"></div>
+      <div class="gen-arch-shape"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     SCENE 4 — RESULT
+════════════════════════════════════ -->
+<div class="scene" id="scene-result" style="overflow-y:auto;">
+  <div class="result-container" id="result-container">
+
+    <!-- Image panel -->
+    <div class="result-image-panel">
+      <div class="result-placeholder-icon" id="result-ph">✦</div>
+      <img id="result-img" alt="Your look"/>
+      <div class="result-image-shimmer"></div>
+    </div>
+
+    <!-- Right: analysis + actions -->
+    <div class="result-right">
+      <div class="result-label">Your Look</div>
+      <div class="result-title">You look<br><em style="font-style:italic;color:var(--accent);">beautiful.</em></div>
+
+      <div id="analysis-text"></div>
+
+      <div class="metrics" id="metrics" style="display:none;">
+        <div class="metric-row">
+          <div class="metric-name">Style Match</div>
+          <div class="metric-track"><div class="metric-fill" id="mf-0"></div></div>
+          <div class="metric-val" id="mv-0">—</div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-name">Color Harmony</div>
+          <div class="metric-track"><div class="metric-fill" id="mf-1"></div></div>
+          <div class="metric-val" id="mv-1">—</div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-name">Occasion Fit</div>
+          <div class="metric-track"><div class="metric-fill" id="mf-2"></div></div>
+          <div class="metric-val" id="mv-2">—</div>
+        </div>
+      </div>
+      <div class="metrics-empty" id="metrics-empty" style="display:none;">Add an Anthropic API key in settings to get AI styling analysis for this look.</div>
+
+      <div class="result-actions">
+        <button class="result-icon-btn" onclick="downloadResult()" title="Download">
+          <div class="result-icon-btn-inner">
+            <span style="font-size:17px;">↓</span>
+            <div class="result-icon-label">Download</div>
+          </div>
+        </button>
+        <button class="result-icon-btn" onclick="saveLook()" title="Save Look">
+          <div class="result-icon-btn-inner">
+            <span style="font-size:17px;">♡</span>
+            <div class="result-icon-label">Save Look</div>
+          </div>
+        </button>
+        <button class="result-icon-btn" title="Share">
+          <div class="result-icon-btn-inner">
+            <span style="font-size:17px;">⤴</span>
+            <div class="result-icon-label">Share</div>
+          </div>
+        </button>
+      </div>
+
+      <button class="btn-try-another" onclick="tryAnother()">Try Another</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     SETTINGS MODAL
+════════════════════════════════════ -->
+<div class="dmodal-bg" id="settingsModal">
+  <div class="dmodal narrow">
+    <button class="dmodal-close" onclick="closeSettings()">×</button>
+    <h2>Settings</h2>
+    <p class="dmodal-sub">Backend connection and optional AI styling analysis.</p>
+
+    <div class="dsection">
+      <label>Backend status</label>
+      <p id="backendModalStatus">Checking…</p>
+    </div>
+
+    <div class="dsection">
+      <label>Anthropic API Key <span style="text-transform:none;letter-spacing:0;opacity:0.6;">(optional)</span></label>
+      <p>For AI styling scores and tips after each try-on. Get one at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> → API Keys.</p>
+      <input type="password" class="dkey-input" id="antKeyModal" placeholder="sk-ant-xxxxxxxxxxxxxxxx" oninput="validateModalKey()">
+      <div class="dkey-status" id="antStatusModal"></div>
+    </div>
+
+    <button class="dsave-btn" onclick="saveModalKey()">Save</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     DRAPE STYLIST MODAL — independent module
+════════════════════════════════════ -->
+<div class="dmodal-bg" id="stylistModal">
+  <div class="dmodal wide">
+    <button class="dmodal-close" onclick="Stylist.close()">×</button>
+    <h2>✨ Drape Stylist</h2>
+    <p class="dmodal-sub">Rule-based outfit suggestions from your wardrobe — 100% free, no AI API involved.</p>
+    <div class="style-chips" id="styleChips"></div>
+    <div id="looksArea"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     HISTORY MODAL
+════════════════════════════════════ -->
+<div class="dmodal-bg" id="historyModal">
+  <div class="dmodal wide">
+    <button class="dmodal-close" onclick="History.close()">×</button>
+    <h2>Previous Looks</h2>
+    <p class="dmodal-sub">Looks generated earlier this session.</p>
+    <div class="history-grid" id="historyGrid"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════ -->
+<script>
+/* ══════════════════════════════════════════════════════════════
+   STATE
+   Wardrobe stays in memory for the session (File objects live
+   here so they can be sent to the real backend). A dataUrl is
+   also kept per item purely so the closet grid has something to
+   render — that part is cosmetic and safe to persist.
+══════════════════════════════════════════════════════════════ */
+const S = {
+  antKey: localStorage.getItem('drape_ant') || '',
+  clothes: [],                 // { id, name, category, file, dataUrl }
+  selected: new Set(),         // ids of selected wardrobe items (multi-select)
+  tab: 'all',
+  personFile: null,
+  selectedMask: 'upper',       // fallback cloth_type when auto-detection is unsure
+  backendOk: false,
+  resultBlob: null,
+  history: [],                 // { blobUrl, items:[names] } — in-memory only
+  doorOpened: false,
+};
+
+/* ══════════════════════════════════════════════════════════════
+   SCENE MANAGEMENT (unchanged from the design)
+══════════════════════════════════════════════════════════════ */
+function showScene(id, fast) {
+  const dur = fast ? 0.2 : 0.45;
+  const cover = document.getElementById('cover');
+  gsap.to(cover, { opacity:1, duration:dur/2, ease:'power2.in',
+    onComplete: () => {
+      document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+      document.getElementById('scene-' + id).classList.add('active');
+      window.scrollTo(0,0);
+      gsap.to(cover, { opacity:0, duration:dur, ease:'power2.out' });
+    }
+  });
+}
+function goHome() { showScene('door'); }
+function tryAnother() { showScene('closet'); }
+
+/* ─── DOOR OPEN ANIMATION (unchanged) ─── */
+function openDoor() {
+  if (S.doorOpened) return;
+  S.doorOpened = true;
+  const btn = document.getElementById('open-btn');
+  btn.style.pointerEvents = 'none';
+  const tl = gsap.timeline({ onComplete: () => setTimeout(() => showScene('closet'), 300) });
+  tl.to('#door-glow', { left:'40%', right:'40%',
+      background:'radial-gradient(ellipse at 50% 30%, rgba(255,210,100,0.55) 0%, rgba(255,180,60,0.18) 40%, transparent 70%)',
+      duration:0.6, ease:'power2.in' }, 0)
+    .to('.open-cta', { opacity:0, duration:0.3 }, 0)
+    .to('#door-left',  { rotationY:-115, duration:1.1, ease:'power2.inOut', transformOrigin:'left center'  }, 0.15)
+    .to('#door-right', { rotationY: 115, duration:1.1, ease:'power2.inOut', transformOrigin:'right center' }, 0.15)
+    .to('#door-glow',  { left:'20%', right:'20%', duration:0.7, ease:'power2.out' }, 0.6)
+    .to('.door-logo',  { opacity:0, duration:0.4 }, 0.3)
+    .to('#door-frame', { scale:2.2, opacity:0, duration:0.7, ease:'power3.in' }, 0.85);
+  checkBackend();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   BACKEND HEALTH CHECK — same /health contract as the working app
+══════════════════════════════════════════════════════════════ */
+async function checkBackend() {
+  const pill = document.getElementById('backend-pill');
+  try {
+    const res = await fetch('/health');
+    const data = await res.json();
+    if (res.ok && data.status === 'ok') {
+      S.backendOk = true;
+      pill.innerHTML = `<span class="dot"></span>Connected (${data.device || 'gpu'})`;
+      pill.className = 'backend-pill ok';
+    } else {
+      throw new Error('unhealthy');
+    }
+  } catch {
+    S.backendOk = false;
+    pill.innerHTML = `<span class="dot"></span>Backend offline`;
+    pill.className = 'backend-pill bad';
+  }
+  updateBackendModalStatus();
+  updateTryOnBtn();
+}
+function updateBackendModalStatus() {
+  const el = document.getElementById('backendModalStatus');
+  if (!el) return;
+  el.textContent = S.backendOk
+    ? '✓ Connected to Drape try-on backend.'
+    : '✗ Could not reach the try-on backend. Make sure the server and Kaggle GPU notebook are running.';
+  el.style.color = S.backendOk ? '#8fd19e' : '#e08a7d';
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SETTINGS MODAL (Anthropic key only — backend needs no client key)
+══════════════════════════════════════════════════════════════ */
+function openSettings() {
+  document.getElementById('antKeyModal').value = S.antKey;
+  updateBackendModalStatus();
+  document.getElementById('settingsModal').classList.add('open');
+}
+function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+function validateModalKey() {
+  const ant = document.getElementById('antKeyModal').value.trim();
+  const ok = !ant || (ant.startsWith('sk-ant-') && ant.length > 20);
+  const st = document.getElementById('antStatusModal');
+  st.textContent = ant ? (ok ? '✓ Looks good' : '✗ Should start with sk-ant-') : '';
+  st.className = 'dkey-status ' + (ok ? 'ok' : ant ? 'err' : '');
+}
+function saveModalKey() {
+  S.antKey = document.getElementById('antKeyModal').value.trim();
+  if (S.antKey) localStorage.setItem('drape_ant', S.antKey);
+  else localStorage.removeItem('drape_ant');
+  closeSettings();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   WARDROBE — categorisation (same keyword approach as the working app)
+══════════════════════════════════════════════════════════════ */
+const catKW = {
+  tops:    ['top','shirt','blouse','jacket','sweater','hoodie','tee','coat','polo','vest','cardigan'],
+  bottoms: ['pant','skirt','short','jean','trouser','legging','chino','jogger'],
+  shoes:   ['shoe','boot','sneaker','sandal','heel','loafer','slipper','mule','flat']
+};
+function getCat(name) {
+  const n = name.toLowerCase();
+  for (const [c, kws] of Object.entries(catKW)) if (kws.some(k => n.includes(k))) return c;
+  return 'other';
+}
+// Finer-grained display bucket for the richer tab set in this design.
+// Purely presentational — does NOT change item.category, which the
+// backend integration (categoryToClothType) still relies on.
+function displayCat(item) {
+  if (item.category === 'tops' || item.category === 'bottoms' || item.category === 'shoes') return item.category;
+  const n = item.name.toLowerCase();
+  if (/(dress|jumpsuit|gown)/.test(n)) return 'dresses';
+  if (/(blazer|coat|trench|jacket|cardigan|bomber)/.test(n)) return 'outerwear';
+  if (/(bag|belt|scarf|necklace|earring|sunglass|hat|cap|watch|clutch|jewel)/.test(n)) return 'accessories';
+  return 'other';
+}
+
+function addItems(e) {
+  const files = Array.from(e.target.files);
+  files.forEach(file => {
+    const name = file.name.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ');
+    const id = Date.now().toString() + Math.random().toString(36).slice(2, 7);
+    const reader = new FileReader();
+    reader.onload = ev => {
+      S.clothes.push({ id, name, category: getCat(name), file, dataUrl: ev.target.result });
+      renderWardrobe();
+      showToast(files.length > 1 ? 'Items added' : '"' + name + '" added');
+    };
+    reader.readAsDataURL(file);
+  });
+  e.target.value = '';
+}
+
+function renderWardrobe() {
+  const grid = document.getElementById('wardrobe-grid');
+  const list = S.tab === 'all' ? S.clothes : S.clothes.filter(c => displayCat(c) === S.tab);
+
+  if (!list.length) {
+    grid.innerHTML = `
+      <div class="wardrobe-empty">
+        <div class="wardrobe-empty-icon">✦</div>
+        <h3>${S.clothes.length ? 'Nothing in this category' : 'Your wardrobe awaits'}</h3>
+        <p>${S.clothes.length ? 'Try a different tab' : 'Add your first piece to begin'}</p>
+      </div>`;
+    updateTryOnBtn();
+    return;
+  }
+
+  grid.innerHTML = list.map((item, i) => `
+    <div class="cloth-card ${S.selected.has(item.id) ? 'selected' : ''}"
+         data-id="${item.id}"
+         onclick="toggleGarment('${item.id}')"
+         style="animation-delay:${i * 0.04}s">
+      <div class="cloth-hanger">
+        <svg width="48" height="16" viewBox="0 0 48 16" fill="none">
+          <path d="M24 2 Q24 0 26 0" stroke="rgba(201,168,76,0.5)" stroke-width="1.2" fill="none"/>
+          <path d="M24 2 Q20 8 4 14 Q2 15 2 15 L46 15 Q46 15 44 14 Q28 8 24 2Z"
+            stroke="rgba(201,168,76,0.35)" stroke-width="0.8" fill="rgba(201,168,76,0.06)"/>
+        </svg>
+      </div>
+      <div class="cloth-img-wrap">
+        <img class="cloth-img" src="${item.dataUrl}" alt="${item.name}"/>
+        <div class="cloth-check">✓</div>
+      </div>
+      <div class="cloth-meta">
+        <div class="cloth-name">${item.name}</div>
+        <div class="cloth-type">${displayCat(item)}</div>
+      </div>
+    </div>
+  `).join('');
+
+  updateTryOnBtn();
+}
+
+function toggleGarment(id) {
+  if (S.selected.has(id)) S.selected.delete(id);
+  else S.selected.add(id);
+  renderWardrobe();
+}
+
+document.querySelectorAll('.cat-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    S.tab = tab.dataset.cat;
+    renderWardrobe();
+  });
+});
+
+/* ─── PERSON UPLOAD ─── */
+function handlePerson(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  S.personFile = file;
+  const prev = document.getElementById('person-preview-small');
+  prev.src = URL.createObjectURL(file);
+  prev.style.display = 'block';
+  document.getElementById('person-icon').style.display = 'none';
+  document.getElementById('person-label').textContent = file.name.replace(/\.[^.]+$/, '');
+  updateTryOnBtn();
+}
+
+/* ─── MASK PILLS (fallback cloth_type only — see categoryToClothType) ─── */
+document.querySelectorAll('.mask-pill').forEach(p => {
+  p.addEventListener('click', () => {
+    document.querySelectorAll('.mask-pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    S.selectedMask = p.dataset.mask;
+  });
+});
+
+function updateTryOnBtn() {
+  const ready = !!S.personFile && S.selected.size > 0 && S.backendOk;
+  document.getElementById('tryon-btn').disabled = !ready;
+  document.getElementById('select-hint').style.display =
+    (S.clothes.length && !S.selected.size) ? 'flex' : 'none';
+}
+
+/* ══════════════════════════════════════════════════════════════
+   REAL DRAPE BACKEND INTEGRATION (CatVTON via Kaggle) — unchanged
+   contract from the working app: POST /api/tryon with
+   person / garment / cloth_type, response { status, result_image }.
+══════════════════════════════════════════════════════════════ */
+async function drapeTryOn(personFile, garmentFile, clothType) {
+  const fd = new FormData();
+  fd.append('person', personFile);
+  fd.append('garment', garmentFile);
+  fd.append('cloth_type', clothType);
+
+  const response = await fetch('/api/tryon', { method: 'POST', body: fd });
+  let data;
+  try { data = await response.json(); }
+  catch { throw new Error('Server returned an invalid response'); }
+
+  if (!response.ok || data.status !== 'ok') throw new Error(data.message || 'Try-on request failed');
+  return data.result_image; // base64 PNG
+}
+
+function base64ToBlob(base64, mime = 'image/png') {
+  const byteChars = atob(base64);
+  const byteNumbers = new Array(byteChars.length);
+  for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+  return new Blob([new Uint8Array(byteNumbers)], { type: mime });
+}
+
+function categoryToClothType(category) {
+  const map = { tops: 'upper', bottoms: 'lower', shoes: 'lower' };
+  return map[category] || S.selectedMask || 'upper';
+}
+
+/* ── Dynamic generating-scene steps (one per garment, matching the
+     real sequential loop below) ── */
+function buildGenSteps(items) {
+  const wrap = document.getElementById('gen-steps');
+  wrap.innerHTML = items.map((item, i) => `
+    <div class="gen-step" id="gstep-${i}">
+      <div class="gen-step-row">
+        <div class="gen-step-dot"></div>
+        <div class="gen-step-name">Fitting: ${item.name}</div>
+        <div class="gen-step-pct" id="gpct-${i}">0%</div>
+      </div>
+      <div class="gen-track"><div class="gen-fill" id="gfill-${i}"></div></div>
+    </div>
+  `).join('');
+}
+function setStepProgress(i, pct) {
+  document.getElementById('gfill-' + i).style.width = pct + '%';
+  document.getElementById('gpct-' + i).textContent = Math.round(pct) + '%';
+}
+function markStep(i, cls) {
+  const el = document.getElementById('gstep-' + i);
+  el.classList.remove('active', 'done');
+  el.classList.add(cls);
+}
+
+async function startTryOn() {
+  if (!S.personFile || !S.selected.size || !S.backendOk) return;
+  const items = S.clothes.filter(c => S.selected.has(c.id));
+
+  showScene('generating');
+  buildGenSteps(items);
+
+  try {
+    let currentPersonFile = S.personFile;
+    let finalBlob = null;
+
+    for (let i = 0; i < items.length; i++) {
+      markStep(i, 'active');
+      // gentle indeterminate creep while we wait on the real backend call
+      let fakePct = 4;
+      const creep = setInterval(() => {
+        fakePct = Math.min(fakePct + 2, 92);
+        setStepProgress(i, fakePct);
+      }, 350);
+
+      const item = items[i];
+      const clothType = categoryToClothType(item.category);
+      const resultBase64 = await drapeTryOn(currentPersonFile, item.file, clothType);
+
+      clearInterval(creep);
+      setStepProgress(i, 100);
+      markStep(i, 'done');
+
+      finalBlob = base64ToBlob(resultBase64, 'image/png');
+      if (i < items.length - 1) {
+        currentPersonFile = new File([finalBlob], 'tryon.png', { type: 'image/png' });
+      }
+    }
+
+    S.resultBlob = finalBlob;
+    const blobUrl = URL.createObjectURL(finalBlob);
+    saveHistory(blobUrl, items);
+    showResult(blobUrl);
+
+    if (S.antKey) {
+      runAnalysis(items, finalBlob);
+    } else {
+      document.getElementById('metrics').style.display = 'none';
+      document.getElementById('metrics-empty').style.display = 'block';
+      document.getElementById('analysis-text').innerHTML = '';
+    }
+
+  } catch (err) {
+    console.error(err);
+    showScene('closet');
+    showToast('⚠ ' + err.message);
+  }
+}
+
+function showResult(url) {
+  showScene('result');
+  const img = document.getElementById('result-img');
+  img.src = url;
+  img.style.display = 'block';
+  document.getElementById('result-ph').style.display = 'none';
+  document.getElementById('metrics').style.display = 'none';
+  document.getElementById('metrics-empty').style.display = 'none';
+  document.getElementById('analysis-text').innerHTML = '';
+  ['mf-0','mf-1','mf-2'].forEach(id => document.getElementById(id).style.width = '0%');
+  ['mv-0','mv-1','mv-2'].forEach(id => document.getElementById(id).textContent = '—');
+
+  setTimeout(() => {
+    document.getElementById('result-container').classList.add('shown');
+  }, 200);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   OPTIONAL AI ANALYSIS (Claude vision) — same behaviour as the
+   working app: only runs if an Anthropic key is set in Settings.
+══════════════════════════════════════════════════════════════ */
+async function runAnalysis(items, blob) {
+  const b64 = await new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = e => res(e.target.result.split(',')[1]);
+    r.onerror = rej;
+    r.readAsDataURL(blob);
+  });
+
+  document.getElementById('metrics-empty').style.display = 'none';
+  document.getElementById('analysis-text').innerHTML = `<div class="dstylist-loading"><div class="dspinner"></div>Analysing your outfit…</div>`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': S.antKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6', max_tokens: 800,
+        messages: [{ role: 'user', content: [
+          { type: 'text', text: `You are a personal fashion stylist. This image shows a person who has just virtually tried on this outfit: ${items.map(i => i.name).join(', ')}.\n\nIn 3-4 vivid sentences describe how this outfit looks on this specific person — their build, colouring, the garments' fit and style together.\n\nThen write:\nRATINGS: Style: X/10 | Color: X/10 | Occasion: X/10\n\nThen write "Tip:" followed by one specific actionable styling suggestion.` },
+          { type: 'image', source: { type: 'base64', media_type: blob.type || 'image/png', data: b64 } }
+        ] }]
+      })
+    });
+    const d = await resp.json();
+    if (!resp.ok) throw new Error(d.error?.message || 'Claude error');
+    const text = d.content?.filter(b => b.type === 'text').map(b => b.text).join('') || '';
+    renderAnalysis(text);
+  } catch (err) {
+    document.getElementById('analysis-text').innerHTML = `<p class="result-desc">Try-on complete! (Analysis error: ${err.message})</p>`;
+  }
+}
+
+function renderAnalysis(text) {
+  const lines = text.split('\n').filter(l => l.trim());
+  let desc = [], ratings = null, tip = '';
+  lines.forEach(l => {
+    if (l.startsWith('RATINGS:')) {
+      const m = l.match(/Style:\s*(\d+)\/10.*Color:\s*(\d+)\/10.*Occasion:\s*(\d+)\/10/);
+      if (m) ratings = { s: +m[1], c: +m[2], o: +m[3] };
+    } else if (l.startsWith('Tip:')) tip = l.replace('Tip:', '').trim();
+    else desc.push(l);
+  });
+
+  let html = '';
+  if (desc.length) html += `<p class="result-desc">${desc.join(' ')}</p>`;
+  if (tip) html += `<div class="result-tip"><strong>Tip:</strong> ${tip}</div>`;
+  document.getElementById('analysis-text').innerHTML = html;
+
+  if (ratings) {
+    document.getElementById('metrics').style.display = 'flex';
+    const vals = [ratings.s * 10, ratings.c * 10, ratings.o * 10];
+    vals.forEach((pct, i) => {
+      setTimeout(() => {
+        document.getElementById('mf-' + i).style.width = pct + '%';
+        let cur = 0;
+        const iv = setInterval(() => {
+          cur = Math.min(cur + 2, pct);
+          document.getElementById('mv-' + i).textContent = cur + '%';
+          if (cur >= pct) clearInterval(iv);
+        }, 18);
+      }, i * 160);
+    });
+  }
+}
+
+function downloadResult() {
+  if (!S.resultBlob) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(S.resultBlob);
+  a.download = 'drape-look-' + Date.now() + '.jpg';
+  a.click();
+}
+function saveLook() { showToast('Look saved ✦'); }
+
+/* ─── HISTORY (in-memory, matches "wardrobe stored in memory") ─── */
+function saveHistory(blobUrl, items) {
+  S.history.unshift({ blobUrl, items: items.map(i => i.name) });
+  if (S.history.length > 12) S.history.pop();
+}
+const History = {
+  open() {
+    const grid = document.getElementById('historyGrid');
+    if (!S.history.length) {
+      grid.innerHTML = `<div class="dstylist-empty">No looks generated yet this session.</div>`;
+    } else {
+      grid.innerHTML = S.history.map(h => `
+        <div class="history-thumb" onclick="showResult('${h.blobUrl}')">
+          <img src="${h.blobUrl}" alt="look">
+          <p>${h.items.join(', ')}</p>
+        </div>
+      `).join('');
+    }
+    document.getElementById('historyModal').classList.add('open');
+  },
+  close() { document.getElementById('historyModal').classList.remove('open'); }
+};
+
+/* ─── TOAST ─── */
+let toastTmr;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTmr);
+  toastTmr = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   DRAPE STYLIST — independent module (Phase 1, rule-based, free).
+   Reads S.clothes / S.selected only through public helpers already
+   defined above (renderWardrobe, updateTryOnBtn, startTryOn).
+══════════════════════════════════════════════════════════════ */
+const Stylist = (function () {
+  const STYLE_KEYS = ['hangout_friends','old_money','casual','business','date_night','streetwear'];
+  const STYLE_LABELS = {
+    hangout_friends: 'Hangout w/ Friends', old_money: 'Old Money', casual: 'Casual',
+    business: 'Business', date_night: 'Date Night', streetwear: 'Streetwear',
+  };
+  const STYLE_KEYWORDS = {
+    old_money:       ['blazer','trench','loafer','cashmere','tailored','oxford','polo','pleated','tweed','wool','camel','tie','cardigan','pearl','chino'],
+    business:        ['blazer','suit','trouser','oxford','pump','tie','shirt','pencil','loafer','coat'],
+    casual:          ['tee','t-shirt','jean','hoodie','sneaker','sweatshirt','denim','jogger','cardigan','flat'],
+    streetwear:      ['hoodie','cargo','sneaker','oversized','graphic','bomber','jogger','cap','beanie','windbreaker'],
+    date_night:      ['dress','heel','slip','satin','silk','blouse','skirt','jumpsuit','clutch','strap'],
+    hangout_friends: ['tee','t-shirt','jean','sneaker','hoodie','jacket','denim','shorts','cardigan'],
+  };
+  const CATEGORY_AFFINITY = {
+    old_money:       { top:1, bottom:1, shoes:1, outerwear:2, dress:1, accessory:1 },
+    business:        { top:1, bottom:2, shoes:1, outerwear:1, dress:1, accessory:0 },
+    casual:          { top:1, bottom:1, shoes:1, outerwear:0, dress:0, accessory:0 },
+    streetwear:      { top:1, bottom:1, shoes:2, outerwear:1, dress:0, accessory:1 },
+    date_night:      { top:0, bottom:0, shoes:1, outerwear:0, dress:3, accessory:2 },
+    hangout_friends: { top:1, bottom:1, shoes:1, outerwear:0, dress:0, accessory:0 },
+  };
+  const LOOK_NAMES = {
+    old_money:       ['Quiet Luxury','Old Money Classic','Country Club','Heirloom Elegance'],
+    business:        ['Boardroom Ready','Power Move','Corporate Polish','Executive Edge'],
+    casual:          ['Easy Weekend','Everyday Comfort','Off-Duty','Laid-Back Layers'],
+    streetwear:      ['Street Edge','Downtown Drip','Urban Cool','Off-The-Grid'],
+    date_night:      ['Date Night','Golden Hour','After Dark','Candlelit'],
+    hangout_friends: ['Coffee Run','Brunch Squad','Weekend Wander','Casual Catch-Up'],
+  };
+  const COLOR_KEYWORDS = ['white','black','beige','tan','brown','navy','blue','red','green','pink','grey','gray','cream','gold','silver','denim','olive','camel','burgundy','maroon','ivory','khaki'];
+
+  function inferColor(name) {
+    const n = name.toLowerCase();
+    return COLOR_KEYWORDS.find(c => n.includes(c)) || 'neutral';
+  }
+  function inferStyles(name) {
+    const n = name.toLowerCase();
+    return STYLE_KEYS.filter(sk => STYLE_KEYWORDS[sk].some(k => n.includes(k)));
+  }
+  function inferSeason(name) {
+    const n = name.toLowerCase();
+    if (/(coat|wool|sweater|knit|puffer|thermal)/.test(n)) return 'winter';
+    if (/(tank|shorts|linen|sandal|swim)/.test(n)) return 'summer';
+    if (/(trench|light jacket|cardigan)/.test(n)) return 'transitional';
+    return 'all-season';
+  }
+  function inferOccasion(styles) {
+    if (styles.includes('date_night')) return 'evening';
+    if (styles.includes('business')) return 'office';
+    if (styles.includes('old_money')) return 'smart-casual';
+    if (styles.includes('streetwear')) return 'street';
+    return 'everyday';
+  }
+  // Extends wardrobe items in place with { color, style, occasion, season } —
+  // purely additive metadata layer, never touches upload logic.
+  function enrichWardrobe() {
+    S.clothes.forEach(item => {
+      if (item.color && item.style && item.occasion && item.season) return;
+      const styles = inferStyles(item.name);
+      item.color = item.color || inferColor(item.name);
+      item.style = item.style || styles;
+      item.occasion = item.occasion || inferOccasion(styles);
+      item.season = item.season || inferSeason(item.name);
+    });
+  }
+
+  function outfitRole(item) {
+    const n = item.name.toLowerCase();
+    if (item.category === 'tops') return 'top';
+    if (item.category === 'bottoms') return 'bottom';
+    if (item.category === 'shoes') return 'shoes';
+    if (/(dress|jumpsuit|gown)/.test(n)) return 'dress';
+    if (/(blazer|coat|trench|jacket|cardigan|bomber)/.test(n)) return 'outerwear';
+    if (/(bag|belt|scarf|necklace|earring|sunglass|hat|cap|watch|clutch|jewel)/.test(n)) return 'accessory';
+    return 'other';
+  }
+  function relevance(item, styleKey) {
+    const n = item.name.toLowerCase();
+    let score = 0;
+    STYLE_KEYWORDS[styleKey].forEach(k => { if (n.includes(k)) score += 2; });
+    score += CATEGORY_AFFINITY[styleKey][outfitRole(item)] || 0;
+    return score;
+  }
+  function starsFor(score) { return Math.max(3, Math.min(5, Math.round(2 + score))); }
+
+  function generateForStyle(styleKey, maxCount) {
+    const pool = S.clothes.map(c => ({ item: c, role: outfitRole(c), score: relevance(c, styleKey) }));
+    const byRole = role => pool.filter(p => p.role === role).sort((a, b) => b.score - a.score);
+    const dresses = byRole('dress'), tops = byRole('top'), bottoms = byRole('bottom'),
+          shoes = byRole('shoes'), outerwear = byRole('outerwear'), accessories = byRole('accessory');
+
+    const used = new Set();
+    const outfits = [];
+    function add(parts) {
+      const filtered = parts.filter(Boolean);
+      if (filtered.length < 2) return;
+      const key = filtered.map(p => p.item.id).sort().join(',');
+      if (used.has(key)) return;
+      used.add(key);
+      const avg = filtered.reduce((s, p) => s + p.score, 0) / filtered.length;
+      outfits.push({ items: filtered.map(p => p.item), score: avg });
+    }
+    dresses.slice(0, 3).forEach((d, i) => {
+      add([d, shoes[i % Math.max(shoes.length, 1)], accessories[i % Math.max(accessories.length, 1)]]);
+    });
+    const maxSep = Math.max(tops.length, bottoms.length);
+    for (let i = 0; i < maxSep && outfits.length < 8; i++) {
+      const top = tops.length ? tops[i % tops.length] : null;
+      const bottom = bottoms.length ? bottoms[i % bottoms.length] : null;
+      if (!top || !bottom) break;
+      const shoe = shoes.length ? shoes[i % shoes.length] : null;
+      const outer = i < outerwear.length ? outerwear[i] : null;
+      add([top, bottom, shoe, outer]);
+    }
+    outfits.sort((a, b) => b.score - a.score);
+    return outfits.slice(0, maxCount);
+  }
+
+  let nameUsage = {};
+  function nameFor(styleKey) {
+    nameUsage[styleKey] = nameUsage[styleKey] || 0;
+    const names = LOOK_NAMES[styleKey];
+    const name = names[nameUsage[styleKey] % names.length];
+    nameUsage[styleKey]++;
+    return name;
+  }
+  function generateLooks(selectedStyle) {
+    enrichWardrobe();
+    nameUsage = {};
+    let raw = [];
+    if (selectedStyle) {
+      raw = generateForStyle(selectedStyle, 5).map(o => ({ ...o, styleKey: selectedStyle }));
+    } else {
+      STYLE_KEYS.forEach(sk => generateForStyle(sk, 2).forEach(o => raw.push({ ...o, styleKey: sk })));
+      const seen = new Set();
+      raw = raw.sort((a, b) => b.score - a.score).filter(o => {
+        const key = o.items.map(i => i.id).sort().join(',');
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+    return raw.slice(0, 5).map(o => ({ ...o, name: nameFor(o.styleKey), stars: starsFor(o.score) }));
+  }
+
+  let currentLooks = [];
+  let activeStyle = null;
+
+  function renderChips() {
+    const wrap = document.getElementById('styleChips');
+    wrap.innerHTML = '';
+    const allBtn = document.createElement('button');
+    allBtn.className = 'style-chip' + (activeStyle === null ? ' active' : '');
+    allBtn.textContent = 'All Styles';
+    allBtn.onclick = () => { activeStyle = null; refresh(); };
+    wrap.appendChild(allBtn);
+    STYLE_KEYS.forEach(sk => {
+      const b = document.createElement('button');
+      b.className = 'style-chip' + (activeStyle === sk ? ' active' : '');
+      b.textContent = STYLE_LABELS[sk];
+      b.onclick = () => { activeStyle = sk; refresh(); };
+      wrap.appendChild(b);
+    });
+  }
+  function starString(n) { return '★'.repeat(n) + '☆'.repeat(5 - n); }
+
+  function renderLooks() {
+    const area = document.getElementById('looksArea');
+    if (S.clothes.length < 2) {
+      area.innerHTML = `<div class="dstylist-empty">Add at least a couple of clothing items to your wardrobe (e.g. a top and a bottom) and Drape Stylist will start suggesting outfits.</div>`;
+      return;
+    }
+    if (!currentLooks.length) {
+      area.innerHTML = `<div class="dstylist-empty">Couldn't assemble outfits for this style from your current wardrobe. Try "All Styles" or add more pieces.</div>`;
+      return;
+    }
+    const grid = document.createElement('div');
+    grid.className = 'looks-grid';
+    currentLooks.forEach((look, idx) => {
+      const card = document.createElement('div');
+      card.className = 'look-card';
+      const itemsHtml = look.items.map(i => `<li><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>${i.name}</li>`).join('');
+      const canTry = look.items.every(i => S.clothes.some(c => c.id === i.id));
+      card.innerHTML = `
+        <div class="look-card-head">
+          <h4>${look.name}</h4>
+          <span class="look-style-tag">${STYLE_LABELS[look.styleKey]}</span>
+        </div>
+        <div class="look-stars">${starString(look.stars)}</div>
+        <ul class="look-items">${itemsHtml}</ul>
+        <button class="try-look-btn" ${canTry ? '' : 'disabled'} onclick="Stylist.tryLook(${idx})">Try This Look</button>
+      `;
+      grid.appendChild(card);
+    });
+    area.innerHTML = '';
+    area.appendChild(grid);
+  }
+
+  function refresh() {
+    renderChips();
+    document.getElementById('looksArea').innerHTML = `<div class="dstylist-loading"><div class="dspinner"></div>Styling your wardrobe…</div>`;
+    setTimeout(() => { currentLooks = generateLooks(activeStyle); renderLooks(); }, 150);
+  }
+  function open() {
+    activeStyle = null;
+    document.getElementById('stylistModal').classList.add('open');
+    refresh();
+  }
+  function close() { document.getElementById('stylistModal').classList.remove('open'); }
+  function tryLook(idx) {
+    const look = currentLooks[idx];
+    if (!look) return;
+    if (!S.personFile) { showToast('Upload your photo first'); return; }
+    const validIds = look.items.map(i => i.id).filter(id => S.clothes.some(c => c.id === id));
+    S.selected = new Set(validIds);
+    renderWardrobe();
+    close();
+    startTryOn(); // reuse the real, untouched try-on flow
+  }
+
+  return { open, close, tryLook };
+})();
+
+/* ─── INIT ─── */
+window.addEventListener('DOMContentLoaded', () => {
+  renderWardrobe();
+  gsap.to('#door-glow', {
+    background: 'radial-gradient(ellipse at 50% 40%, rgba(255,200,80,0.06) 0%, transparent 60%)',
+    repeat: -1, yoyo: true, duration: 3, ease: 'sine.inOut',
+  });
+  checkBackend();
+});
+</script>
+</body>
+</html>
+HTMLEOF
