@@ -1511,7 +1511,7 @@ img { display:block; max-width:100%; }
           <div class="metric-val" id="mv-2">—</div>
         </div>
       </div>
-      <div class="metrics-empty" id="metrics-empty" style="display:none;">Add an Anthropic API key in settings to get AI styling analysis for this look.</div>
+      <div class="metrics-empty" id="metrics-empty" style="display:none;">AI styling analysis is not set up on this server.</div>
 
       <div class="result-actions">
         <button class="result-icon-btn" onclick="downloadResult()" title="Download">
@@ -1547,21 +1547,14 @@ img { display:block; max-width:100%; }
   <div class="dmodal narrow">
     <button class="dmodal-close" onclick="closeSettings()">×</button>
     <h2>Settings</h2>
-    <p class="dmodal-sub">Backend connection and optional AI styling analysis.</p>
+    <p class="dmodal-sub">Connection to the try-on backend.</p>
 
     <div class="dsection">
       <label>Backend status</label>
       <p id="backendModalStatus">Checking…</p>
     </div>
 
-    <div class="dsection">
-      <label>Anthropic API Key <span style="text-transform:none;letter-spacing:0;opacity:0.6;">(optional)</span></label>
-      <p>For AI styling scores and tips after each try-on. Get one at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> → API Keys.</p>
-      <input type="password" class="dkey-input" id="antKeyModal" placeholder="sk-ant-xxxxxxxxxxxxxxxx" oninput="validateModalKey()">
-      <div class="dkey-status" id="antStatusModal"></div>
-    </div>
-
-    <button class="dsave-btn" onclick="saveModalKey()">Save</button>
+    <button class="dsave-btn" onclick="closeSettings()">Done</button>
   </div>
 </div>
 
@@ -1602,7 +1595,6 @@ img { display:block; max-width:100%; }
    render — that part is cosmetic and safe to persist.
 ══════════════════════════════════════════════════════════════ */
 const S = {
-  antKey: localStorage.getItem('drape_ant') || '',
   clothes: [],                 // { id, name, category, file, dataUrl }
   selected: new Set(),         // ids of selected wardrobe items (multi-select)
   tab: 'all',
@@ -1684,28 +1676,15 @@ function updateBackendModalStatus() {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   SETTINGS MODAL (Anthropic key only — backend needs no client key)
+   SETTINGS MODAL: shows backend status. (API keys never live in the
+   browser: styling analysis runs on the server via /api/analyse.)
 ══════════════════════════════════════════════════════════════ */
+localStorage.removeItem('drape_ant'); // clean up keys saved by older versions
 function openSettings() {
-  document.getElementById('antKeyModal').value = S.antKey;
   updateBackendModalStatus();
   document.getElementById('settingsModal').classList.add('open');
 }
 function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
-function validateModalKey() {
-  const ant = document.getElementById('antKeyModal').value.trim();
-  const ok = !ant || (ant.startsWith('sk-ant-') && ant.length > 20);
-  const st = document.getElementById('antStatusModal');
-  st.textContent = ant ? (ok ? '✓ Looks good' : '✗ Should start with sk-ant-') : '';
-  st.className = 'dkey-status ' + (ok ? 'ok' : ant ? 'err' : '');
-}
-function saveModalKey() {
-  S.antKey = document.getElementById('antKeyModal').value.trim();
-  if (S.antKey) localStorage.setItem('drape_ant', S.antKey);
-  else localStorage.removeItem('drape_ant');
-  closeSettings();
-}
-
 /* ══════════════════════════════════════════════════════════════
    WARDROBE — categorisation (same keyword approach as the working app)
 ══════════════════════════════════════════════════════════════ */
@@ -1928,13 +1907,7 @@ async function startTryOn() {
     saveHistory(blobUrl, items);
     showResult(blobUrl);
 
-    if (S.antKey) {
-      runAnalysis(items, finalBlob);
-    } else {
-      document.getElementById('metrics').style.display = 'none';
-      document.getElementById('metrics-empty').style.display = 'block';
-      document.getElementById('analysis-text').innerHTML = '';
-    }
+    runAnalysis(items, finalBlob);
 
   } catch (err) {
     console.error(err);
@@ -1961,8 +1934,9 @@ function showResult(url) {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   OPTIONAL AI ANALYSIS (Claude vision) — same behaviour as the
-   working app: only runs if an Anthropic key is set in Settings.
+   OPTIONAL AI ANALYSIS: the server asks Claude for styling feedback.
+   If the server has no Claude credentials it answers 503 and we
+   show the "not set up" note instead.
 ══════════════════════════════════════════════════════════════ */
 async function runAnalysis(items, blob) {
   const b64 = await new Promise((res, rej) => {
@@ -1976,29 +1950,32 @@ async function runAnalysis(items, blob) {
   document.getElementById('analysis-text').innerHTML = `<div class="dstylist-loading"><div class="dspinner"></div>Analysing your outfit…</div>`;
 
   try {
-    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    const resp = await fetch('/api/analyse', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': S.antKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true'
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-6', max_tokens: 800,
-        messages: [{ role: 'user', content: [
-          { type: 'text', text: `You are a personal fashion stylist. This image shows a person who has just virtually tried on this outfit: ${items.map(i => i.name).join(', ')}.\n\nIn 3-4 vivid sentences describe how this outfit looks on this specific person — their build, colouring, the garments' fit and style together.\n\nThen write:\nRATINGS: Style: X/10 | Color: X/10 | Occasion: X/10\n\nThen write "Tip:" followed by one specific actionable styling suggestion.` },
-          { type: 'image', source: { type: 'base64', media_type: blob.type || 'image/png', data: b64 } }
-        ] }]
+        items: items.map(i => i.name),
+        image: b64,
+        media_type: blob.type || 'image/png'
       })
     });
     const d = await resp.json();
-    if (!resp.ok) throw new Error(d.error?.message || 'Claude error');
-    const text = d.content?.filter(b => b.type === 'text').map(b => b.text).join('') || '';
+    if (resp.status === 503) {
+      document.getElementById('analysis-text').innerHTML = '';
+      document.getElementById('metrics').style.display = 'none';
+      document.getElementById('metrics-empty').style.display = 'block';
+      return;
+    }
+    if (!resp.ok) throw new Error(d.error || 'Analysis failed');
+    const text = d.text || '';
     renderAnalysis(text);
   } catch (err) {
-    document.getElementById('analysis-text').innerHTML = `<p class="result-desc">Try-on complete! (Analysis error: ${err.message})</p>`;
+    document.getElementById('analysis-text').innerHTML = `<p class="result-desc">Try-on complete! (Analysis error: ${escapeHtml(err.message)})</p>`;
   }
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 }
 
 function renderAnalysis(text) {
@@ -2013,8 +1990,8 @@ function renderAnalysis(text) {
   });
 
   let html = '';
-  if (desc.length) html += `<p class="result-desc">${desc.join(' ')}</p>`;
-  if (tip) html += `<div class="result-tip"><strong>Tip:</strong> ${tip}</div>`;
+  if (desc.length) html += `<p class="result-desc">${escapeHtml(desc.join(' '))}</p>`;
+  if (tip) html += `<div class="result-tip"><strong>Tip:</strong> ${escapeHtml(tip)}</div>`;
   document.getElementById('analysis-text').innerHTML = html;
 
   if (ratings) {
